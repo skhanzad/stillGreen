@@ -1,0 +1,56 @@
+{
+  "name": "stillgreen",
+  "version": "0.1.0",
+  "description": "Does your passing Playwright test still pass when the browser-side patch is removed? A local, deterministic test-integrity auditor (pw-audit).",
+  "keywords": [
+    "playwright",
+    "testing",
+    "e2e",
+    "test-integrity",
+    "audit",
+    "flaky-tests",
+    "claude-code",
+    "codex"
+  ],
+  "license": "MIT",
+  "author": "sourena khanzadeh",
+  "type": "module",
+  "bin": {
+    "pw-audit": "dist/cli.js",
+    "stillgreen": "dist/cli.js"
+  },
+  "exports": {
+    ".": "./dist/index.js",
+    "./schema.json": "./schema/audit-summary.schema.json",
+    "./package.json": "./package.json"
+  },
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist",
+    "schema",
+    "integrations",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "build": "rm -rf dist && tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "npm run test:unit && npm run test:integration",
+    "test:unit": "node --test --test-reporter=spec 'test/unit/**/*.test.ts'",
+    "test:integration": "npm run build && node --test --test-concurrency=1 --test-reporter=spec 'test/integration/**/*.test.ts'",
+    "bundle:python": "npm run build && node scripts/bundle-python.mjs",
+    "pack:check": "npm pack --dry-run"
+  },
+  "dependencies": {
+    "ajv": "8.20.0",
+    "typescript": "6.0.3"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.0",
+    "@types/node": "24.19.5",
+    "esbuild": "0.28.2"
+  }
+}

@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Checkout · Fernwood Supply Co.</title>
+    <link rel="stylesheet" href="/checkout.css" />
+  </head>
+  <body data-build="__BUILD__">
+    <header class="topbar">
+      <div class="brand"><span class="brand-mark">F</span> Fernwood Supply Co.</div>
+      <ol class="steps" aria-label="Checkout progress">
+        <li class="done">Cart</li>
+        <li class="current">Shipping</li>
+        <li>Payment</li>
+      </ol>
+      <span class="build-tag">build: __BUILD__</span>
+    </header>
+
+    <main class="layout">
+      <section class="panel" aria-labelledby="shipping-heading">
+        <h1 id="shipping-heading">Shipping</h1>
+        <p class="muted">Where should we send your order, and how fast?</p>
+
+        <div class="address">
+          <div><span class="label">Ship to</span><strong>Ada Lovelace</strong></div>
+          <div class="muted">12 Analytical Row, London</div>
+        </div>
+
+        <div class="dropdown" data-open="false">
+          <button id="shipping-toggle" class="dropdown-toggle" type="button"
+                  aria-haspopup="listbox" aria-expanded="false" aria-controls="shipping-options">
+            <span class="label">Shipping method</span>
+            <span id="shipping-choice" class="choice">Choose a speed</span>
+            <span class="chevron" aria-hidden="true">▾</span>
+          </button>
+          <ul id="shipping-options" class="dropdown-list" role="listbox"
+              aria-label="Shipping options" hidden></ul>
+        </div>
+
+        <button class="primary" type="button" disabled id="continue">Continue to payment</button>
+      </section>
+
+      <aside class="panel summary" aria-labelledby="summary-heading">
+        <h2 id="summary-heading">Order summary</h2>
+        <ul class="lines">
+          <li><span>Pour-over kettle</span><span>$29.00</span></li>
+          <li><span>Paper filters ×2</span><span>$8.00</span></li>
+          <li><span>Shipping</span><span data-testid="shipping-cost">—</span></li>
+        </ul>
+        <div class="total"><span>Total</span><strong data-testid="order-total">$37.00</strong></div>
+      </aside>
+    </main>
+
+    <script src="/checkout-common.js"></script>
+    <script src="/__DROPDOWN_SCRIPT__"></script>
+  </body>
+</html>
