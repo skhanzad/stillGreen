@@ -29,6 +29,15 @@ jobs:
       - uses: astral-sh/setup-uv@v6
       - run: npm ci
       - run: npx playwright install --with-deps chromium
+      # The compare mock-replay tests contain the replay in an unprivileged user + network
+      # namespace. Ubuntu 24.04 restricts those through AppArmor by default; without this, the
+      # containment probe fails and the replay tests fail (the experiments are refused).
+      - name: Allow unprivileged user namespaces (Linux only)
+        if: runner.os == 'Linux'
+        run: |
+          if [ -e /proc/sys/kernel/apparmor_restrict_unprivileged_userns ]; then
+            sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          fi
       - run: npm run typecheck
       - run: npm run test:unit
       - run: npm run test:integration
