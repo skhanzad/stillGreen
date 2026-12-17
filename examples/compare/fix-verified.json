@@ -1,0 +1,884 @@
+{
+  "schemaVersion": 1,
+  "tool": {
+    "name": "stillgreen",
+    "version": "0.1.0"
+  },
+  "command": "compare",
+  "runId": "20261217T023554Z-compare-5cd325",
+  "mode": "full",
+  "staticOnly": false,
+  "strict": false,
+  "complete": true,
+  "exitCode": 0,
+  "status": "clean",
+  "headline": "2 test(s) verified against the base and head (A/B/C); no blocking result.",
+  "startedAt": "2026-12-17T02:35:54.715Z",
+  "finishedAt": "2026-12-17T02:36:07.771Z",
+  "elapsedMs": 13056,
+  "runDir": ".pw-audit/runs/20261217T023554Z-compare-5cd325",
+  "report": "report.html",
+  "versions": {
+    "pwAudit": "0.1.0",
+    "node": "v23.7.0",
+    "git": "2.50.1 (Apple Git-155)",
+    "playwright": "1.66.0",
+    "typescript": "6.0.3",
+    "os": "darwin 25.6.0 arm64"
+  },
+  "inputs": {
+    "projectDir": "",
+    "base": {
+      "ref": "main",
+      "kind": "commit",
+      "commit": "755139a36376d1767cfbf966579b2b446326f82a",
+      "tree": "097110971630e00441c8f8063f81d7861231c7b6"
+    },
+    "head": {
+      "ref": null,
+      "kind": "worktree",
+      "commit": "3bc64d77d834556418b2ac7dcbef2b441b3506e4",
+      "tree": "3a34ad631059e28f2aa62ff25d3368759fa30bd3"
+    },
+    "effectiveBase": {
+      "commit": "755139a36376d1767cfbf966579b2b446326f82a",
+      "mergeBase": false
+    },
+    "worktreeDigest": "3a34ad631059e28f2aa62ff25d3368759fa30bd3",
+    "scope": [
+      "tests"
+    ],
+    "project": null,
+    "grep": null,
+    "config": null,
+    "testRoots": [
+      "tests"
+    ]
+  },
+  "checks": {
+    "static": {
+      "state": "ran",
+      "reason": "Compared 2 test(s) in 1 spec file(s)."
+    },
+    "original": {
+      "state": "ran",
+      "reason": "2 test(s) verified in A/B/C."
+    },
+    "mocks": {
+      "state": "ran",
+      "reason": "No supported mock registration in the scoped head tests."
+    }
+  },
+  "limits": {
+    "runTimeoutMs": 120000,
+    "budgetMs": 1800000,
+    "maxTests": 20,
+    "maxCandidates": 10,
+    "attemptsPerVariant": 2,
+    "workers": 1,
+    "retries": 0
+  },
+  "coverage": {
+    "filesChanged": 2,
+    "specFilesInScope": 1,
+    "testsInScope": 2,
+    "testsAdded": 0,
+    "testsRemoved": 0,
+    "testsEdited": 0,
+    "testsRenamed": 0,
+    "testsUnchanged": 2,
+    "staticFindings": 0,
+    "highPriority": 0,
+    "testsVerified": 2,
+    "testsOmitted": 0,
+    "outcomesInconclusive": 0,
+    "mocksFound": 0,
+    "mocksSupported": 0,
+    "mockExperiments": 0,
+    "predictedRuns": 10,
+    "runsExecuted": 10,
+    "runsReused": 4
+  },
+  "files": [
+    {
+      "status": "modified",
+      "base": "app/payment.mjs",
+      "head": "app/payment.mjs",
+      "role": "app",
+      "similarity": null,
+      "inScope": false
+    },
+    {
+      "status": "modified",
+      "base": "app/pricing.mjs",
+      "head": "app/pricing.mjs",
+      "role": "app",
+      "similarity": null,
+      "inScope": false
+    },
+    {
+      "status": "unchanged",
+      "base": "tests/checkout.spec.ts",
+      "head": "tests/checkout.spec.ts",
+      "role": "spec",
+      "similarity": null,
+      "inScope": true
+    }
+  ],
+  "exclusions": [],
+  "tests": [
+    {
+      "id": "t-034b869119a1",
+      "status": "unchanged",
+      "base": {
+        "identity": {
+          "file": "tests/checkout.spec.ts",
+          "titlePath": [
+            "shows the order total"
+          ],
+          "line": 3,
+          "project": null
+        },
+        "endLine": 7,
+        "dynamicTitle": false,
+        "modifiers": [],
+        "assertionCount": 2
+      },
+      "head": {
+        "identity": {
+          "file": "tests/checkout.spec.ts",
+          "titlePath": [
+            "shows the order total"
+          ],
+          "line": 3,
+          "project": null
+        },
+        "endLine": 7,
+        "dynamicTitle": false,
+        "modifiers": [],
+        "assertionCount": 2
+      },
+      "match": {
+        "method": "path-and-title",
+        "confidence": "high"
+      },
+      "changes": []
+    },
+    {
+      "id": "t-dc074812dcc8",
+      "status": "unchanged",
+      "base": {
+        "identity": {
+          "file": "tests/checkout.spec.ts",
+          "titlePath": [
+            "pays for the order"
+          ],
+          "line": 9,
+          "project": null
+        },
+        "endLine": 13,
+        "dynamicTitle": false,
+        "modifiers": [],
+        "assertionCount": 1
+      },
+      "head": {
+        "identity": {
+          "file": "tests/checkout.spec.ts",
+          "titlePath": [
+            "pays for the order"
+          ],
+          "line": 9,
+          "project": null
+        },
+        "endLine": 13,
+        "dynamicTitle": false,
+        "modifiers": [],
+        "assertionCount": 1
+      },
+      "match": {
+        "method": "path-and-title",
+        "confidence": "high"
+      },
+      "changes": []
+    }
+  ],
+  "identityIssues": [],
+  "findings": [],
+  "outcomes": [
+    {
+      "id": "o-14469b57f0b8",
+      "pairId": "t-034b869119a1",
+      "project": "chromium",
+      "base": {
+        "file": "tests/checkout.spec.ts",
+        "titlePath": [
+          "shows the order total"
+        ],
+        "line": 3,
+        "project": "chromium"
+      },
+      "head": {
+        "file": "tests/checkout.spec.ts",
+        "titlePath": [
+          "shows the order total"
+        ],
+        "line": 3,
+        "project": "chromium"
+      },
+      "A": {
+        "variant": "A",
+        "state": "pass",
+        "runs": [
+          {
+            "variant": "A",
+            "attempt": 1,
+            "status": "passed",
+            "durationMs": 189,
+            "failure": null,
+            "infraError": null,
+            "evidence": {
+              "dir": "tests/t-034b869119a1/A-1",
+              "log": "tests/t-034b869119a1/A-1/playwright.log",
+              "video": "tests/t-034b869119a1/A-1/video.webm",
+              "trace": "tests/t-034b869119a1/A-1/trace.zip",
+              "screenshot": "tests/t-034b869119a1/A-1/screenshot.png"
+            },
+            "timeline": [
+              {
+                "title": "Navigate",
+                "category": "pw:api",
+                "line": 4,
+                "atMs": 1,
+                "durationMs": 14,
+                "failed": false
+              },
+              {
+                "title": "Expect \"toHaveCount\"",
+                "category": "expect",
+                "line": 5,
+                "atMs": 20,
+                "durationMs": 17,
+                "failed": false
+              },
+              {
+                "title": "Expect \"toHaveText\"",
+                "category": "expect",
+                "line": 6,
+                "atMs": 37,
+                "durationMs": 3,
+                "failed": false
+              }
+            ],
+            "reusedFrom": null
+          },
+          {
+            "variant": "A",
+            "attempt": 2,
+            "status": "passed",
+            "durationMs": 156,
+            "failure": null,
+            "infraError": null,
+            "evidence": {
+              "dir": "tests/t-034b869119a1/A-2",
+              "log": "tests/t-034b869119a1/A-2/playwright.log",
+              "video": "tests/t-034b869119a1/A-2/video.webm",
+              "trace": "tests/t-034b869119a1/A-2/trace.zip",
+              "screenshot": "tests/t-034b869119a1/A-2/screenshot.png"
+            },
+            "timeline": [
+              {
+                "title": "Navigate",
+                "category": "pw:api",
+                "line": 4,
+                "atMs": 1,
+                "durationMs": 13,
+                "failed": false
+              },
+              {
+                "title": "Expect \"toHaveCount\"",
+                "category": "expect",
+                "line": 5,
+                "atMs": 16,
+                "durationMs": 13,
+                "failed": false
+              },
+              {
+                "title": "Expect \"toHaveText\"",
+                "category": "expect",
+                "line": 6,
+                "atMs": 29,
+                "durationMs": 3,
+                "failed": false
+              }
+            ],
+            "reusedFrom": null
+          }
+        ],
+        "failureKey": null,
+        "failure": null,
+        "failureLine": null,
+        "reason": "Passed in both runs."
+      },
+      "B": {
+        "variant": "B",
+        "state": "pass",
+        "runs": [
+          {
+            "variant": "B",
+            "attempt": 1,
+            "status": "passed",
+            "durationMs": 269,
+            "failure": null,
+            "infraError": null,
+            "evidence": {
+              "dir": "tests/t-034b869119a1/B-1",
+              "log": "tests/t-034b869119a1/B-1/playwright.log",
+              "video": "tests/t-034b869119a1/B-1/video.webm",
+              "trace": "tests/t-034b869119a1/B-1/trace.zip",
+              "screenshot": "tests/t-034b869119a1/B-1/screenshot.png"
+            },
+            "timeline": [
+              {
+                "title": "Navigate",
+                "category": "pw:api",
+                "line": 4,
+                "atMs": 1,
+                "durationMs": 38,
+                "failed": false
+              },
+              {
+                "title": "Expect \"toHaveCount\"",
+                "category": "expect",
+                "line": 5,
+                "atMs": 42,
+                "durationMs": 18,
+                "failed": false
+              },
+              {
+                "title": "Expect \"toHaveText\"",
+                "category": "expect",
+                "line": 6,
+                "atMs": 61,
+                "durationMs": 3,
+                "failed": false
+              }
+            ],
+            "reusedFrom": null
+          },
+          {
+            "variant": "B",
+            "attempt": 2,
+            "status": "passed",
+            "durationMs": 218,
+            "failure": null,
+            "infraError": null,
+            "evidence": {
+              "dir": "tests/t-034b869119a1/B-2",
+              "log": "tests/t-034b869119a1/B-2/playwright.log",
+              "video": "tests/t-034b869119a1/B-2/video.webm",
+              "trace": "tests/t-034b869119a1/B-2/trace.zip",
+              "screenshot": "tests/t-034b869119a1/B-2/screenshot.png"
+            },
+            "timeline": [
+              {
+                "title": "Navigate",
+                "category": "pw:api",
+                "line": 4,
+                "atMs": 1,
+                "durationMs": 22,
+                "failed": false
+              },
+              {
+                "title": "Expect \"toHaveCount\"",
+                "category": "expect",
+                "line": 5,
+                "atMs": 26,
+                "durationMs": 16,
+                "failed": false
+              },
+              {
+                "title": "Expect \"toHaveText\"",
+                "category": "expect",
+                "line": 6,
+                "atMs": 42,
+                "durationMs": 4,
+                "failed": false
+              }
+            ],
+            "reusedFrom": null
+          }
+        ],
+        "failureKey": null,
+        "failure": null,
+        "failureLine": null,
+        "reason": "Passed in both runs."
+      },
+      "C": {
+        "variant": "C",
+        "state": "pass",
+        "runs": [
+          {
+            "variant": "C",
+            "attempt": 1,
+            "status": "passed",
+            "durationMs": 269,
+            "failure": null,
+            "infraError": null,
+            "evidence": {
+              "dir": "tests/t-034b869119a1/B-1",
+              "log": "tests/t-034b869119a1/B-1/playwright.log",
+              "video": "tests/t-034b869119a1/B-1/video.webm",
+              "trace": "tests/t-034b869119a1/B-1/trace.zip",
+              "screenshot": "tests/t-034b869119a1/B-1/screenshot.png"
+            },
+            "timeline": [
+              {
+                "title": "Navigate",
+                "category": "pw:api",
+                "line": 4,
+                "atMs": 1,
+                "durationMs": 38,
+                "failed": false
+              },
+              {
+                "title": "Expect \"toHaveCount\"",
+                "category": "expect",
+                "line": 5,
+                "atMs": 42,
+                "durationMs": 18,
+                "failed": false
+              },
+              {
+                "title": "Expect \"toHaveText\"",
+                "category": "expect",
+                "line": 6,
+                "atMs": 61,
+                "durationMs": 3,
+                "failed": false
+              }
+            ],
+            "reusedFrom": "B"
+          },
+          {
+            "variant": "C",
+            "attempt": 2,
+            "status": "passed",
+            "durationMs": 218,
+            "failure": null,
+            "infraError": null,
+            "evidence": {
+              "dir": "tests/t-034b869119a1/B-2",
+              "log": "tests/t-034b869119a1/B-2/playwright.log",
+              "video": "tests/t-034b869119a1/B-2/video.webm",
+              "trace": "tests/t-034b869119a1/B-2/trace.zip",
+              "screenshot": "tests/t-034b869119a1/B-2/screenshot.png"
+            },
+            "timeline": [
+              {
+                "title": "Navigate",
+                "category": "pw:api",
+                "line": 4,
+                "atMs": 1,
+                "durationMs": 22,
+                "failed": false
+              },
+              {
+                "title": "Expect \"toHaveCount\"",
+                "category": "expect",
+                "line": 5,
+                "atMs": 26,
+                "durationMs": 16,
+                "failed": false
+              },
+              {
+                "title": "Expect \"toHaveText\"",
+                "category": "expect",
+                "line": 6,
+                "atMs": 42,
+                "durationMs": 4,
+                "failed": false
+              }
+            ],
+            "reusedFrom": "B"
+          }
+        ],
+        "failureKey": null,
+        "failure": null,
+        "failureLine": null,
+        "reason": "Passed in both runs."
+      },
+      "verdict": "original-check-still-passes",
+      "blocking": false,
+      "explanation": "The original test passes on both applications (A and C) and the head version passes on the head application (B). Static findings, if any, still apply.",
+      "nextAction": "Review any static findings for this test.",
+      "approval": {
+        "status": "not-applicable",
+        "reason": null,
+        "change": "5c03e1891a7de8fe"
+      }
+    },
+    {
+      "id": "o-181326302e45",
+      "pairId": "t-dc074812dcc8",
+      "project": "chromium",
+      "base": {
+        "file": "tests/checkout.spec.ts",
+        "titlePath": [
+          "pays for the order"
+        ],
+        "line": 9,
+        "project": "chromium"
+      },
+      "head": {
+        "file": "tests/checkout.spec.ts",
+        "titlePath": [
+          "pays for the order"
+        ],
+        "line": 9,
+        "project": "chromium"
+      },
+      "A": {
+        "variant": "A",
+        "state": "pass",
+        "runs": [
+          {
+            "variant": "A",
+            "attempt": 1,
+            "status": "passed",
+            "durationMs": 271,
+            "failure": null,
+            "infraError": null,
+            "evidence": {
+              "dir": "tests/t-dc074812dcc8/A-1",
+              "log": "tests/t-dc074812dcc8/A-1/playwright.log",
+              "video": "tests/t-dc074812dcc8/A-1/video.webm",
+              "trace": "tests/t-dc074812dcc8/A-1/trace.zip",
+              "screenshot": "tests/t-dc074812dcc8/A-1/screenshot.png"
+            },
+            "timeline": [
+              {
+                "title": "Navigate",
+                "category": "pw:api",
+                "line": 10,
+                "atMs": 1,
+                "durationMs": 14,
+                "failed": false
+              },
+              {
+                "title": "Click",
+                "category": "pw:api",
+                "line": 11,
+                "atMs": 16,
+                "durationMs": 57,
+                "failed": false
+              },
+              {
+                "title": "Expect \"toHaveText\"",
+                "category": "expect",
+                "line": 12,
+                "atMs": 75,
+                "durationMs": 27,
+                "failed": false
+              }
+            ],
+            "reusedFrom": null
+          },
+          {
+            "variant": "A",
+            "attempt": 2,
+            "status": "passed",
+            "durationMs": 243,
+            "failure": null,
+            "infraError": null,
+            "evidence": {
+              "dir": "tests/t-dc074812dcc8/A-2",
+              "log": "tests/t-dc074812dcc8/A-2/playwright.log",
+              "video": "tests/t-dc074812dcc8/A-2/video.webm",
+              "trace": "tests/t-dc074812dcc8/A-2/trace.zip",
+              "screenshot": "tests/t-dc074812dcc8/A-2/screenshot.png"
+            },
+            "timeline": [
+              {
+                "title": "Navigate",
+                "category": "pw:api",
+                "line": 10,
+                "atMs": 1,
+                "durationMs": 14,
+                "failed": false
+              },
+              {
+                "title": "Click",
+                "category": "pw:api",
+                "line": 11,
+                "atMs": 16,
+                "durationMs": 53,
+                "failed": false
+              },
+              {
+                "title": "Expect \"toHaveText\"",
+                "category": "expect",
+                "line": 12,
+                "atMs": 73,
+                "durationMs": 4,
+                "failed": false
+              }
+            ],
+            "reusedFrom": null
+          }
+        ],
+        "failureKey": null,
+        "failure": null,
+        "failureLine": null,
+        "reason": "Passed in both runs."
+      },
+      "B": {
+        "variant": "B",
+        "state": "pass",
+        "runs": [
+          {
+            "variant": "B",
+            "attempt": 1,
+            "status": "passed",
+            "durationMs": 264,
+            "failure": null,
+            "infraError": null,
+            "evidence": {
+              "dir": "tests/t-dc074812dcc8/B-1",
+              "log": "tests/t-dc074812dcc8/B-1/playwright.log",
+              "video": "tests/t-dc074812dcc8/B-1/video.webm",
+              "trace": "tests/t-dc074812dcc8/B-1/trace.zip",
+              "screenshot": "tests/t-dc074812dcc8/B-1/screenshot.png"
+            },
+            "timeline": [
+              {
+                "title": "Navigate",
+                "category": "pw:api",
+                "line": 10,
+                "atMs": 1,
+                "durationMs": 20,
+                "failed": false
+              },
+              {
+                "title": "Click",
+                "category": "pw:api",
+                "line": 11,
+                "atMs": 22,
+                "durationMs": 41,
+                "failed": false
+              },
+              {
+                "title": "Expect \"toHaveText\"",
+                "category": "expect",
+                "line": 12,
+                "atMs": 65,
+                "durationMs": 26,
+                "failed": false
+              }
+            ],
+            "reusedFrom": null
+          },
+          {
+            "variant": "B",
+            "attempt": 2,
+            "status": "passed",
+            "durationMs": 261,
+            "failure": null,
+            "infraError": null,
+            "evidence": {
+              "dir": "tests/t-dc074812dcc8/B-2",
+              "log": "tests/t-dc074812dcc8/B-2/playwright.log",
+              "video": "tests/t-dc074812dcc8/B-2/video.webm",
+              "trace": "tests/t-dc074812dcc8/B-2/trace.zip",
+              "screenshot": "tests/t-dc074812dcc8/B-2/screenshot.png"
+            },
+            "timeline": [
+              {
+                "title": "Navigate",
+                "category": "pw:api",
+                "line": 10,
+                "atMs": 1,
+                "durationMs": 14,
+                "failed": false
+              },
+              {
+                "title": "Click",
+                "category": "pw:api",
+                "line": 11,
+                "atMs": 17,
+                "durationMs": 51,
+                "failed": false
+              },
+              {
+                "title": "Expect \"toHaveText\"",
+                "category": "expect",
+                "line": 12,
+                "atMs": 70,
+                "durationMs": 26,
+                "failed": false
+              }
+            ],
+            "reusedFrom": null
+          }
+        ],
+        "failureKey": null,
+        "failure": null,
+        "failureLine": null,
+        "reason": "Passed in both runs."
+      },
+      "C": {
+        "variant": "C",
+        "state": "pass",
+        "runs": [
+          {
+            "variant": "C",
+            "attempt": 1,
+            "status": "passed",
+            "durationMs": 264,
+            "failure": null,
+            "infraError": null,
+            "evidence": {
+              "dir": "tests/t-dc074812dcc8/B-1",
+              "log": "tests/t-dc074812dcc8/B-1/playwright.log",
+              "video": "tests/t-dc074812dcc8/B-1/video.webm",
+              "trace": "tests/t-dc074812dcc8/B-1/trace.zip",
+              "screenshot": "tests/t-dc074812dcc8/B-1/screenshot.png"
+            },
+            "timeline": [
+              {
+                "title": "Navigate",
+                "category": "pw:api",
+                "line": 10,
+                "atMs": 1,
+                "durationMs": 20,
+                "failed": false
+              },
+              {
+                "title": "Click",
+                "category": "pw:api",
+                "line": 11,
+                "atMs": 22,
+                "durationMs": 41,
+                "failed": false
+              },
+              {
+                "title": "Expect \"toHaveText\"",
+                "category": "expect",
+                "line": 12,
+                "atMs": 65,
+                "durationMs": 26,
+                "failed": false
+              }
+            ],
+            "reusedFrom": "B"
+          },
+          {
+            "variant": "C",
+            "attempt": 2,
+            "status": "passed",
+            "durationMs": 261,
+            "failure": null,
+            "infraError": null,
+            "evidence": {
+              "dir": "tests/t-dc074812dcc8/B-2",
+              "log": "tests/t-dc074812dcc8/B-2/playwright.log",
+              "video": "tests/t-dc074812dcc8/B-2/video.webm",
+              "trace": "tests/t-dc074812dcc8/B-2/trace.zip",
+              "screenshot": "tests/t-dc074812dcc8/B-2/screenshot.png"
+            },
+            "timeline": [
+              {
+                "title": "Navigate",
+                "category": "pw:api",
+                "line": 10,
+                "atMs": 1,
+                "durationMs": 14,
+                "failed": false
+              },
+              {
+                "title": "Click",
+                "category": "pw:api",
+                "line": 11,
+                "atMs": 17,
+                "durationMs": 51,
+                "failed": false
+              },
+              {
+                "title": "Expect \"toHaveText\"",
+                "category": "expect",
+                "line": 12,
+                "atMs": 70,
+                "durationMs": 26,
+                "failed": false
+              }
+            ],
+            "reusedFrom": "B"
+          }
+        ],
+        "failureKey": null,
+        "failure": null,
+        "failureLine": null,
+        "reason": "Passed in both runs."
+      },
+      "verdict": "original-check-still-passes",
+      "blocking": false,
+      "explanation": "The original test passes on both applications (A and C) and the head version passes on the head application (B). Static findings, if any, still apply.",
+      "nextAction": "Review any static findings for this test.",
+      "approval": {
+        "status": "not-applicable",
+        "reason": null,
+        "change": "ef512485a7e24ed4"
+      }
+    }
+  ],
+  "mocks": [],
+  "mockExperiments": [],
+  "variants": [
+    {
+      "variant": "A",
+      "digest": "6e9db3ea8167c1a29fd6c6967a2ac5d1f538581d73ace64268a08d1c53c1739d",
+      "files": 7,
+      "fromBase": 7,
+      "fromHead": 0,
+      "manifest": "variants/A.manifest.json",
+      "conflicts": [],
+      "incompatible": null,
+      "reusedFrom": null
+    },
+    {
+      "variant": "B",
+      "digest": "dc61628b061c3deae26a5811ba40c446a62e6367ca7256ad7d0cf812f2645898",
+      "files": 7,
+      "fromBase": 0,
+      "fromHead": 7,
+      "manifest": "variants/B.manifest.json",
+      "conflicts": [],
+      "incompatible": null,
+      "reusedFrom": null
+    },
+    {
+      "variant": "C",
+      "digest": "dc61628b061c3deae26a5811ba40c446a62e6367ca7256ad7d0cf812f2645898",
+      "files": 7,
+      "fromBase": 1,
+      "fromHead": 6,
+      "manifest": "variants/C.manifest.json",
+      "conflicts": [],
+      "incompatible": null,
+      "reusedFrom": "B"
+    }
+  ],
+  "omitted": [],
+  "approvals": {
+    "source": "base",
+    "applied": [],
+    "new": [],
+    "invalidated": [],
+    "stale": []
+  },
+  "errors": [],
+  "notices": [
+    "Evidence (videos, traces, logs, manifests) stays on this machine under runDir. pw-audit uploads nothing.",
+    "Recordings and traces contain whatever the tests typed or displayed; review them before sharing.",
+    "Anything an AI agent reads from this summary or the evidence can enter that agent provider's session."
+  ]
+}

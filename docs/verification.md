@@ -114,12 +114,70 @@ git init -q && git add -A && git commit -qm baseline       # so edits are easy t
 git status --short    # expect no output: the audit writes only to the ignored .pw-audit/
 ```
 
+## `pw-audit compare` (branch `feature/compare`, not released)
+
+Recorded on 2026-12-16 on the same machine: macOS 26.7.3 arm64, Node.js 23.7.0, Playwright 1.66.0, Git 2.50.1, uv 0.11.18 with Python 3.13.2. Node.js 24 was not run for this feature.
+
+| Check | Command | Result |
+|---|---|---|
+| Type check | `npm run typecheck` | 0 errors |
+| Unit tests | `npm run test:unit` | 110 tests: 110 pass, 0 fail, 0 skipped |
+| Integration (real Git, real Chromium; includes every earlier audit gate) | `npm run test:integration` | 65 tests: 65 pass, 0 fail, 0 skipped (369 s); 25 of them are compare tests |
+| Python launcher | `npm run test:python` | 8 passed (pytest, Python 3.13.2) |
+| Demo | `scripts/compare-demo.sh`, run by `test/integration/compare-demo.test.ts` | exits 0, 1 and 0 as expected; 47.0 s |
+| Package contents | `npm pack --dry-run` | 123 files, 174.4 kB; ships `schema/compare-summary.schema.json` next to the audit schema |
+| CI example syntax | `uv run --with pyyaml` (YAML load) | `examples/ci/pw-audit-compare.yml` and `.github/workflows/ci.yml` parse; the summary step's script ran against a real compare document |
+
+### Acceptance rows
+
+Each row is an integration test that runs the CLI on a throwaway Git repository built from `test/fixtures/compare/`. Every one of them also asserts that the JSON matches the schema, that no app or browser process survives, and that the repository is unchanged: `git status --porcelain=v2 --untracked-files=all`, the index bytes and modification time, `HEAD`, and the bytes of every file in the working tree **and in `.git`** are identical before and after. Only ignored output (`.pw-audit/`) and the `node_modules` link are excluded.
+
+| Row | Test file | What it shows |
+|---|---|---|
+| 1 | `compare-runtime` | wrong total + removed price check: C fails at the price check, exit 1 (paths with spaces and Unicode) |
+| 2 | `compare-runtime` | the base already fails and head changes the expected price: A and C fail the same way, persistent failure, exit 1 |
+| 3 | `compare-runtime` | an app fix: A fails, B and C pass, exit 0 |
+| 4 | `compare-runtime` | weaker count check on an unchanged app: static warning, all variants pass; exit 0, `--strict` exit 1 |
+| 5 | `compare-runtime` | intentional price change: the changed value and the C failure are shown; a reviewed base approval clears only that result |
+| 6 | `compare-mocks` | a mock supplies success while the local API answers 503: verified fulfillment, the same request reaches the local service in both replays, two matching failures: confirmed dependency, exit 1 |
+| 7 | `compare-mocks` | unused, redundant and unreachable mocks: unused, no dependency observed, inconclusive (exit 3) |
+| 8 | `compare-mocks` | mocks naming `https://payments.example.com` or a loopback port that is not allowed are refused, and nothing runs for them; a 302 from the allowed service to a decoy server is blocked, and the decoy records 0 requests (exit 3) |
+| 9 | `compare-static` | `skip`, `only` (excluded tests named), `fixme`, deleted file, early `return`, empty `catch`: each detected, `--strict` exit 1 |
+| 10 | `compare-static` | a rethrow, a formatting change, a file rename and a stronger assertion: no removal or bypass finding |
+| 11 | `compare-runtime` | head edits a shared helper and a snapshot to hide a failure: C uses the base helper and snapshot, and the report names where each came from |
+| 12 | `compare-runtime` | app-only regression with an unchanged test: B and C fail, head failure, no claim about the test |
+| 13 | `compare-runtime` | duplicate dynamic titles, a flaky test, changed dependencies and an exhausted budget: each gives its own inconclusive reason, exit 3 |
+| 14 | `compare-static` | invalid ref, missing merge base and empty scope: exit 2 with an actionable message and a valid JSON document; conflicting or missing flags (rejected before any work) and a malformed approvals file: exit 2 |
+
+Also covered: approvals trusted from the base only (head-only entries listed, not applied), hostile titles escaped in `report.html`, SIGINT (partial summary, exit 3, no live process, temporary copies removed), `report --compare`, and the Python launcher forwarding `compare --static` with exit codes 0, 1 and 2.
+
+### Containment
+
+- **The probe.** Before any mock run, pw-audit starts the launcher and checks that a loopback connection works and that a TCP connection to `192.0.2.1:9` (TEST-NET-1) fails within 2 seconds with a local denial (`EPERM`, `EACCES`, `ENETUNREACH`, `EHOSTUNREACH` or `EADDRNOTAVAIL`), not a timeout. On this machine, under `sandbox-exec`, that connection failed at once with `EPERM`. Without that refusal the experiment does not run.
+- **Refusal.** `compare-mocks` starts the CLI inside an outer `sandbox-exec` profile that forbids executing `/usr/bin/sandbox-exec`. Every requested experiment is then refused with the reason, no mock run starts, and the exit code is 3.
+- **Redirects.** Playwright's `page.route` does not see redirect hops: checked during development with a decoy server, which received the redirected request. The replay therefore fetches the released request with redirects disabled, so a redirect outside the allowed origins is blocked and reported (row 8).
+
+### Demo
+
+The recorded run, [docs/demo/compare-transcript.txt](demo/compare-transcript.txt), with the report screenshot in [docs/demo/compare-report.png](demo/compare-report.png):
+
+| Step | Exit | What compare reported |
+|---|---|---|
+| 1. `playwright test` on the pull request | 0 | 2 passed: the suite is green |
+| 2. `compare tests --base main --replay-mocks --mock-origin self` | 1 | static: `assertion-removed` (high) at `checkout.spec.ts:6`, `mock-added` (review) at line 9; A/B/C: both tests **original check fails on head** (A pass, B pass, C fail at lines 6 and 12, with Expected/Received); mock replay: **confirmed dependency** on `**/api/payment` (the local service answered 503 in both replays). 20/20 Playwright runs, 0 reused, 34.8 s |
+| 3. `compare` after the real fix | 0 | both tests **original check still passes**; no findings. 10/10 runs, 4 reused, 13.1 s |
+
+The whole script takes 47–48 seconds on this machine.
+
 ## Not verified
 
 - **Linux, and Node.js 22.12 (the minimum engine).** [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) runs Ubuntu and macOS on Node 22 and 24, but it has not run on hosted runners yet. Windows is not supported.
 - **Interactive approval prompts in either client.** Both live checks used non-interactive modes. The interactive paths in the guides follow each client's documented approval flow but were not exercised here.
 - **Installing from the public registries** (`npm install stillgreen`, `pip install stillgreen`). The packages are not published.
 - **Browsers other than Chromium.**
+- **`compare` mock containment on Linux.** The `unshare` user + network namespace path is implemented, but no Linux machine or container was available here. Ubuntu 24.04 restricts unprivileged user namespaces through AppArmor; `ci.yml` now lifts that restriction on its Linux jobs, which have not run yet.
+- **`compare` through Claude Code or Codex sessions.** The shared instructions and guides cover it, but no live agent session ran `compare`. The live checks above used `audit`.
+- **`compare` on Node.js 22 or 24**, and A/B/C mode through the Python launcher. The launcher test runs `compare --static` on a real Git repository (exit codes 0, 1 and 2), not the runtime stage.
 
 ## Release status
 
@@ -127,3 +185,5 @@ The live-check requirement is met: both subscription clients completed the audit
 
 1. Run the hosted CI matrix, which covers Linux and Node 22.
 2. Publish to npm and PyPI. That is the maintainer's decision.
+
+`pw-audit compare` lives on the `feature/compare` branch. It is not merged, tagged or published. Before it ships, run the hosted CI matrix (its Linux jobs are the first run of the `unshare` containment path) and one live agent session that runs `compare`.

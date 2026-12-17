@@ -1,0 +1,98 @@
+# Example GitHub Actions job: check what a pull request does to the Playwright tests with
+# `pw-audit compare` (static rules + before/after A/B/C verification).
+#
+# Design:
+# - read-only token, no secrets, no agent clients or model keys, nothing uploaded;
+# - full Git history, so the base commit and the merge base exist locally (pw-audit never fetches);
+# - the auditor is installed from the BASE branch's lockfile, never from the pull request, so a
+#   pull request cannot change the tool that judges it, and approvals are trusted from the base
+#   (this needs `stillgreen` as a devDependency in the base branch's package.json and lockfile);
+# - the pull request's code (app, tests, config) runs only on this disposable GitHub-hosted VM,
+#   which is destroyed after the job. Do not run this on a persistent self-hosted runner.
+#
+# Copy to .github/workflows/pw-audit-compare.yml and adjust the test path and project.
+name: pw-audit compare
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Check out the base branch (the trusted auditor)
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: trusted
+          persist-credentials: false
+
+      - name: Check out the pull request head with full history
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          path: pr
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Install the auditor exactly as pinned on the base branch
+        working-directory: trusted
+        run: npm ci --ignore-scripts
+
+      - name: Install the pull request's dependencies (no install scripts) and Chromium
+        working-directory: pr
+        run: |
+          npm ci --ignore-scripts
+          npx playwright install --with-deps chromium
+
+      # Exit codes (precedence 2 > 1 > 3 > 0):
+      #   0 = nothing blocking
+      #   1 = unapproved blocking result: regression hidden, persistent failure, removed check that
+      #       now fails, failing head test, confirmed mock dependency (+ high-priority static
+      #       findings with --strict)
+      #   2 = invalid ref, config or approvals, or a fatal runner error
+      #   3 = inconclusive or unfinished (budget, --max-tests, flaky runs, refused containment)
+      # Every nonzero code fails the job here. Treat 3 as "needs a human" if you prefer.
+      - name: Compare the pull request with its merge base
+        working-directory: pr
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set +e
+          node ../trusted/node_modules/stillgreen/dist/cli.js compare tests/ \
+            --base "$BASE_SHA" --merge-base --project chromium --strict --json \
+            > ../pw-audit-compare.json
+          code=$?
+          # Optional mock replay: add  --replay-mocks --mock-origin self  above. It needs
+          # unprivileged user namespaces for network containment; where the runner forbids them
+          # (e.g. AppArmor on ubuntu-24.04), every mock experiment is refused with the reason (exit 3).
+          # On a disposable hosted VM you can lift that for the job in an earlier step:
+          #   sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          # (not yet exercised on a hosted runner).
+          echo "pw-audit compare exit: $code"
+          exit $code
+
+      - name: Print the summary (bounded, redacted)
+        if: always()
+        run: |
+          node -e '
+            const s = require("./pw-audit-compare.json");
+            console.log(s.headline);
+            for (const f of s.findings) console.log("static ", f.priority, f.rule, (f.after ?? f.before)?.file + ":" + (f.after ?? f.before)?.line);
+            for (const o of s.outcomes) console.log("A/B/C  ", o.verdict, `A ${o.A.state} B ${o.B.state} C ${o.C.state}`, (o.head ?? o.base).file);
+            for (const x of s.mockExperiments) console.log("mock   ", x.verdict, x.mock.url);
+          '
+
+      # Evidence (videos, traces, manifests) stays on the runner. Upload it only if you decide to;
+      # recordings contain whatever the tests typed or displayed.
+      # - uses: actions/upload-artifact@v4
+      #   if: failure()
+      #   with: { name: pw-audit-compare-evidence, path: pr/.pw-audit/runs, retention-days: 3 }

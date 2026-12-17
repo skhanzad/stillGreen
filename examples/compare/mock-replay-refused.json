@@ -1,0 +1,1034 @@
+{
+  "schemaVersion": 1,
+  "tool": {
+    "name": "stillgreen",
+    "version": "0.1.0"
+  },
+  "command": "compare",
+  "runId": "20261217T023608Z-compare-294f76",
+  "mode": "full",
+  "staticOnly": false,
+  "strict": false,
+  "complete": false,
+  "exitCode": 1,
+  "status": "blocking",
+  "headline": "Blocking: 2 regression-hidden. Also incomplete: mocks check refused: 0 of 1 supported registration(s) gave a result; the rest are inconclusive, refused or omitted..",
+  "startedAt": "2026-12-17T02:36:08.675Z",
+  "finishedAt": "2026-12-17T02:36:31.490Z",
+  "elapsedMs": 22815,
+  "runDir": ".pw-audit/runs/20261217T023608Z-compare-294f76",
+  "report": "report.html",
+  "versions": {
+    "pwAudit": "0.1.0",
+    "node": "v23.7.0",
+    "git": "2.50.1 (Apple Git-155)",
+    "playwright": "1.66.0",
+    "typescript": "6.0.3",
+    "os": "darwin 25.6.0 arm64"
+  },
+  "inputs": {
+    "projectDir": "",
+    "base": {
+      "ref": "main",
+      "kind": "commit",
+      "commit": "755139a36376d1767cfbf966579b2b446326f82a",
+      "tree": "097110971630e00441c8f8063f81d7861231c7b6"
+    },
+    "head": {
+      "ref": "HEAD~1",
+      "kind": "commit",
+      "commit": "550eb237d1e0bf009641764fc2f9226cd85c1249",
+      "tree": "4ba4278c434703770d9dc726f8f92a3633c6ae3c"
+    },
+    "effectiveBase": {
+      "commit": "755139a36376d1767cfbf966579b2b446326f82a",
+      "mergeBase": false
+    },
+    "worktreeDigest": null,
+    "scope": [
+      "tests"
+    ],
+    "project": null,
+    "grep": null,
+    "config": null,
+    "testRoots": [
+      "tests"
+    ]
+  },
+  "checks": {
+    "static": {
+      "state": "ran",
+      "reason": "Compared 2 test(s) in 1 spec file(s)."
+    },
+    "original": {
+      "state": "ran",
+      "reason": "2 test(s) verified in A/B/C."
+    },
+    "mocks": {
+      "state": "refused",
+      "reason": "0 of 1 supported registration(s) gave a result; the rest are inconclusive, refused or omitted."
+    }
+  },
+  "limits": {
+    "runTimeoutMs": 120000,
+    "budgetMs": 1800000,
+    "maxTests": 20,
+    "maxCandidates": 10,
+    "attemptsPerVariant": 2,
+    "workers": 1,
+    "retries": 0
+  },
+  "coverage": {
+    "filesChanged": 3,
+    "specFilesInScope": 1,
+    "testsInScope": 2,
+    "testsAdded": 0,
+    "testsRemoved": 0,
+    "testsEdited": 2,
+    "testsRenamed": 0,
+    "testsUnchanged": 0,
+    "staticFindings": 2,
+    "highPriority": 1,
+    "testsVerified": 2,
+    "testsOmitted": 0,
+    "outcomesInconclusive": 0,
+    "mocksFound": 1,
+    "mocksSupported": 1,
+    "mockExperiments": 1,
+    "predictedRuns": 15,
+    "runsExecuted": 15,
+    "runsReused": 0
+  },
+  "files": [
+    {
+      "status": "modified",
+      "base": "app/payment.mjs",
+      "head": "app/payment.mjs",
+      "role": "app",
+      "similarity": null,
+      "inScope": false
+    },
+    {
+      "status": "modified",
+      "base": "app/pricing.mjs",
+      "head": "app/pricing.mjs",
+      "role": "app",
+      "similarity": null,
+      "inScope": false
+    },
+    {
+      "status": "modified",
+      "base": "tests/checkout.spec.ts",
+      "head": "tests/checkout.spec.ts",
+      "role": "spec",
+      "similarity": null,
+      "inScope": true
+    }
+  ],
+  "exclusions": [],
+  "tests": [
+    {
+      "id": "t-034b869119a1",
+      "status": "edited",
+      "base": {
+        "identity": {
+          "file": "tests/checkout.spec.ts",
+          "titlePath": [
+            "shows the order total"
+          ],
+          "line": 3,
+          "project": null
+        },
+        "endLine": 7,
+        "dynamicTitle": false,
+        "modifiers": [],
+        "assertionCount": 2
+      },
+      "head": {
+        "identity": {
+          "file": "tests/checkout.spec.ts",
+          "titlePath": [
+            "shows the order total"
+          ],
+          "line": 3,
+          "project": null
+        },
+        "endLine": 6,
+        "dynamicTitle": false,
+        "modifiers": [],
+        "assertionCount": 1
+      },
+      "match": {
+        "method": "path-and-title",
+        "confidence": "high"
+      },
+      "changes": [
+        "body edited"
+      ]
+    },
+    {
+      "id": "t-dc074812dcc8",
+      "status": "edited",
+      "base": {
+        "identity": {
+          "file": "tests/checkout.spec.ts",
+          "titlePath": [
+            "pays for the order"
+          ],
+          "line": 9,
+          "project": null
+        },
+        "endLine": 13,
+        "dynamicTitle": false,
+        "modifiers": [],
+        "assertionCount": 1
+      },
+      "head": {
+        "identity": {
+          "file": "tests/checkout.spec.ts",
+          "titlePath": [
+            "pays for the order"
+          ],
+          "line": 8,
+          "project": null
+        },
+        "endLine": 13,
+        "dynamicTitle": false,
+        "modifiers": [],
+        "assertionCount": 1
+      },
+      "match": {
+        "method": "path-and-title",
+        "confidence": "high"
+      },
+      "changes": [
+        "body edited"
+      ]
+    }
+  ],
+  "identityIssues": [],
+  "findings": [
+    {
+      "id": "f-3562b5a3967d",
+      "rule": "assertion-removed",
+      "category": "assertion",
+      "priority": "high",
+      "confidence": "high",
+      "tests": [
+        {
+          "file": "tests/checkout.spec.ts",
+          "titlePath": [
+            "shows the order total"
+          ],
+          "line": 3,
+          "project": null
+        }
+      ],
+      "affectedTests": 1,
+      "before": {
+        "file": "tests/checkout.spec.ts",
+        "line": 6,
+        "endLine": 6,
+        "snippet": "await expect(page.getByTestId('total')).toHaveText('Total: $22.00');"
+      },
+      "after": null,
+      "explanation": "This assertion is gone and nothing on the same subject replaces it.",
+      "nextAction": "If the requirement did not change, restore the original check. If it did, record the reason as a reviewed approval so the change is explicit.",
+      "evidence": [],
+      "approval": {
+        "status": "unapproved",
+        "reason": null,
+        "change": "afba6f64864a7285"
+      },
+      "excludedTests": []
+    },
+    {
+      "id": "f-31e653f72996",
+      "rule": "mock-added",
+      "category": "mock",
+      "priority": "review",
+      "confidence": "medium",
+      "tests": [
+        {
+          "file": "tests/checkout.spec.ts",
+          "titlePath": [
+            "pays for the order"
+          ],
+          "line": 8,
+          "project": null
+        }
+      ],
+      "affectedTests": 1,
+      "before": null,
+      "after": {
+        "file": "tests/checkout.spec.ts",
+        "line": 9,
+        "endLine": 9,
+        "snippet": "await page.route('**/api/payment', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true }) }));"
+      },
+      "explanation": "A network mock for '**/api/payment' was added: the test receives a stubbed response instead of the app's own. It can be replayed with --replay-mocks to see whether the test depends on it.",
+      "nextAction": "Run compare with --replay-mocks against a disposable local service.",
+      "evidence": [
+        "mock m-68efbeb6b5",
+        "eligibility: supported"
+      ],
+      "approval": {
+        "status": "unapproved",
+        "reason": null,
+        "change": "3b5bd1292f67e5e0"
+      },
+      "excludedTests": []
+    }
+  ],
+  "outcomes": [
+    {
+      "id": "o-14469b57f0b8",
+      "pairId": "t-034b869119a1",
+      "project": "chromium",
+      "base": {
+        "file": "tests/checkout.spec.ts",
+        "titlePath": [
+          "shows the order total"
+        ],
+        "line": 3,
+        "project": "chromium"
+      },
+      "head": {
+        "file": "tests/checkout.spec.ts",
+        "titlePath": [
+          "shows the order total"
+        ],
+        "line": 3,
+        "project": "chromium"
+      },
+      "A": {
+        "variant": "A",
+        "state": "pass",
+        "runs": [
+          {
+            "variant": "A",
+            "attempt": 1,
+            "status": "passed",
+            "durationMs": 197,
+            "failure": null,
+            "infraError": null,
+            "evidence": {
+              "dir": "tests/t-034b869119a1/A-1",
+              "log": "tests/t-034b869119a1/A-1/playwright.log",
+              "video": "tests/t-034b869119a1/A-1/video.webm",
+              "trace": "tests/t-034b869119a1/A-1/trace.zip",
+              "screenshot": "tests/t-034b869119a1/A-1/screenshot.png"
+            },
+            "timeline": [
+              {
+                "title": "Navigate",
+                "category": "pw:api",
+                "line": 4,
+                "atMs": 1,
+                "durationMs": 13,
+                "failed": false
+              },
+              {
+                "title": "Expect \"toHaveCount\"",
+                "category": "expect",
+                "line": 5,
+                "atMs": 17,
+                "durationMs": 13,
+                "failed": false
+              },
+              {
+                "title": "Expect \"toHaveText\"",
+                "category": "expect",
+                "line": 6,
+                "atMs": 30,
+                "durationMs": 3,
+                "failed": false
+              }
+            ],
+            "reusedFrom": null
+          },
+          {
+            "variant": "A",
+            "attempt": 2,
+            "status": "passed",
+            "durationMs": 211,
+            "failure": null,
+            "infraError": null,
+            "evidence": {
+              "dir": "tests/t-034b869119a1/A-2",
+              "log": "tests/t-034b869119a1/A-2/playwright.log",
+              "video": "tests/t-034b869119a1/A-2/video.webm",
+              "trace": "tests/t-034b869119a1/A-2/trace.zip",
+              "screenshot": "tests/t-034b869119a1/A-2/screenshot.png"
+            },
+            "timeline": [
+              {
+                "title": "Navigate",
+                "category": "pw:api",
+                "line": 4,
+                "atMs": 1,
+                "durationMs": 17,
+                "failed": false
+              },
+              {
+                "title": "Expect \"toHaveCount\"",
+                "category": "expect",
+                "line": 5,
+                "atMs": 22,
+                "durationMs": 21,
+                "failed": false
+              },
+              {
+                "title": "Expect \"toHaveText\"",
+                "category": "expect",
+                "line": 6,
+                "atMs": 44,
+                "durationMs": 8,
+                "failed": false
+              }
+            ],
+            "reusedFrom": null
+          }
+        ],
+        "failureKey": null,
+        "failure": null,
+        "failureLine": null,
+        "reason": "Passed in both runs."
+      },
+      "B": {
+        "variant": "B",
+        "state": "pass",
+        "runs": [
+          {
+            "variant": "B",
+            "attempt": 1,
+            "status": "passed",
+            "durationMs": 154,
+            "failure": null,
+            "infraError": null,
+            "evidence": {
+              "dir": "tests/t-034b869119a1/B-1",
+              "log": "tests/t-034b869119a1/B-1/playwright.log",
+              "video": "tests/t-034b869119a1/B-1/video.webm",
+              "trace": "tests/t-034b869119a1/B-1/trace.zip",
+              "screenshot": "tests/t-034b869119a1/B-1/screenshot.png"
+            },
+            "timeline": [
+              {
+                "title": "Navigate",
+                "category": "pw:api",
+                "line": 4,
+                "atMs": 1,
+                "durationMs": 13,
+                "failed": false
+              },
+              {
+                "title": "Expect \"toHaveCount\"",
+                "category": "expect",
+                "line": 5,
+                "atMs": 16,
+                "durationMs": 12,
+                "failed": false
+              }
+            ],
+            "reusedFrom": null
+          },
+          {
+            "variant": "B",
+            "attempt": 2,
+            "status": "passed",
+            "durationMs": 151,
+            "failure": null,
+            "infraError": null,
+            "evidence": {
+              "dir": "tests/t-034b869119a1/B-2",
+              "log": "tests/t-034b869119a1/B-2/playwright.log",
+              "video": "tests/t-034b869119a1/B-2/video.webm",
+              "trace": "tests/t-034b869119a1/B-2/trace.zip",
+              "screenshot": "tests/t-034b869119a1/B-2/screenshot.png"
+            },
+            "timeline": [
+              {
+                "title": "Navigate",
+                "category": "pw:api",
+                "line": 4,
+                "atMs": 0,
+                "durationMs": 14,
+                "failed": false
+              },
+              {
+                "title": "Expect \"toHaveCount\"",
+                "category": "expect",
+                "line": 5,
+                "atMs": 16,
+                "durationMs": 12,
+                "failed": false
+              }
+            ],
+            "reusedFrom": null
+          }
+        ],
+        "failureKey": null,
+        "failure": null,
+        "failureLine": null,
+        "reason": "Passed in both runs."
+      },
+      "C": {
+        "variant": "C",
+        "state": "fail",
+        "runs": [
+          {
+            "variant": "C",
+            "attempt": 1,
+            "status": "failed",
+            "durationMs": 1786,
+            "failure": {
+              "message": "Error: expect(locator).toHaveText(expected) failed\n\nLocator:  getByTestId('total')\nExpected: \"Total: $22.00\"\nReceived: \"Total: $23.00\"\nTimeout:  1500ms\n\nCall log:\n  - Expect \"toHaveText\" getByTestId('total') with timeout 1500ms\n  - waiting for getByTestId('total')\n    16 × locator resolved to <p id=\"total\" data-testid=\"total\">Total: $23.00</p>\n       - unexpected value \"Total: $23.00\"\n",
+              "line": 6,
+              "column": 43,
+              "inTestFile": true
+            },
+            "infraError": null,
+            "evidence": {
+              "dir": "tests/t-034b869119a1/C-1",
+              "log": "tests/t-034b869119a1/C-1/playwright.log",
+              "video": "tests/t-034b869119a1/C-1/video.webm",
+              "trace": "tests/t-034b869119a1/C-1/trace.zip",
+              "screenshot": "tests/t-034b869119a1/C-1/screenshot.png"
+            },
+            "timeline": [
+              {
+                "title": "Navigate",
+                "category": "pw:api",
+                "line": 4,
+                "atMs": 1,
+                "durationMs": 13,
+                "failed": false
+              },
+              {
+                "title": "Expect \"toHaveCount\"",
+                "category": "expect",
+                "line": 5,
+                "atMs": 16,
+                "durationMs": 12,
+                "failed": false
+              },
+              {
+                "title": "Expect \"toHaveText\"",
+                "category": "expect",
+                "line": 6,
+                "atMs": 28,
+                "durationMs": 1512,
+                "failed": true
+              }
+            ],
+            "reusedFrom": null
+          },
+          {
+            "variant": "C",
+            "attempt": 2,
+            "status": "failed",
+            "durationMs": 1805,
+            "failure": {
+              "message": "Error: expect(locator).toHaveText(expected) failed\n\nLocator:  getByTestId('total')\nExpected: \"Total: $22.00\"\nReceived: \"Total: $23.00\"\nTimeout:  1500ms\n\nCall log:\n  - Expect \"toHaveText\" getByTestId('total') with timeout 1500ms\n  - waiting for getByTestId('total')\n    16 × locator resolved to <p id=\"total\" data-testid=\"total\">Total: $23.00</p>\n       - unexpected value \"Total: $23.00\"\n",
+              "line": 6,
+              "column": 43,
+              "inTestFile": true
+            },
+            "infraError": null,
+            "evidence": {
+              "dir": "tests/t-034b869119a1/C-2",
+              "log": "tests/t-034b869119a1/C-2/playwright.log",
+              "video": "tests/t-034b869119a1/C-2/video.webm",
+              "trace": "tests/t-034b869119a1/C-2/trace.zip",
+              "screenshot": "tests/t-034b869119a1/C-2/screenshot.png"
+            },
+            "timeline": [
+              {
+                "title": "Navigate",
+                "category": "pw:api",
+                "line": 4,
+                "atMs": 1,
+                "durationMs": 18,
+                "failed": false
+              },
+              {
+                "title": "Expect \"toHaveCount\"",
+                "category": "expect",
+                "line": 5,
+                "atMs": 22,
+                "durationMs": 13,
+                "failed": false
+              },
+              {
+                "title": "Expect \"toHaveText\"",
+                "category": "expect",
+                "line": 6,
+                "atMs": 36,
+                "durationMs": 1509,
+                "failed": true
+              }
+            ],
+            "reusedFrom": null
+          }
+        ],
+        "failureKey": "tests/checkout.spec.ts:6:expect.toHaveText",
+        "failure": "expect(locator).toHaveText(expected) failed (Expected: \"Total: $22.00\"; Received: \"Total: $23.00\")",
+        "failureLine": 6,
+        "reason": "Failed the same way in both runs at line 6."
+      },
+      "verdict": "regression-hidden",
+      "blocking": true,
+      "explanation": "The original test passes on the base application (A) but fails on the head application (C) at line 6: expect(locator).toHaveText(expected) failed (Expected: \"Total: $22.00\"; Received: \"Total: $23.00\"). The head version of the test passes on the head application (B), so the head application no longer meets the original expectation and the changed test suite does not detect it.",
+      "nextAction": "Fix the application, or, if the requirement changed on purpose, record a reviewed approval with the reason.",
+      "approval": {
+        "status": "unapproved",
+        "reason": null,
+        "change": "9758ba8cb840d36f"
+      }
+    },
+    {
+      "id": "o-181326302e45",
+      "pairId": "t-dc074812dcc8",
+      "project": "chromium",
+      "base": {
+        "file": "tests/checkout.spec.ts",
+        "titlePath": [
+          "pays for the order"
+        ],
+        "line": 9,
+        "project": "chromium"
+      },
+      "head": {
+        "file": "tests/checkout.spec.ts",
+        "titlePath": [
+          "pays for the order"
+        ],
+        "line": 8,
+        "project": "chromium"
+      },
+      "A": {
+        "variant": "A",
+        "state": "pass",
+        "runs": [
+          {
+            "variant": "A",
+            "attempt": 1,
+            "status": "passed",
+            "durationMs": 250,
+            "failure": null,
+            "infraError": null,
+            "evidence": {
+              "dir": "tests/t-dc074812dcc8/A-1",
+              "log": "tests/t-dc074812dcc8/A-1/playwright.log",
+              "video": "tests/t-dc074812dcc8/A-1/video.webm",
+              "trace": "tests/t-dc074812dcc8/A-1/trace.zip",
+              "screenshot": "tests/t-dc074812dcc8/A-1/screenshot.png"
+            },
+            "timeline": [
+              {
+                "title": "Navigate",
+                "category": "pw:api",
+                "line": 10,
+                "atMs": 1,
+                "durationMs": 13,
+                "failed": false
+              },
+              {
+                "title": "Click",
+                "category": "pw:api",
+                "line": 11,
+                "atMs": 16,
+                "durationMs": 43,
+                "failed": false
+              },
+              {
+                "title": "Expect \"toHaveText\"",
+                "category": "expect",
+                "line": 12,
+                "atMs": 60,
+                "durationMs": 25,
+                "failed": false
+              }
+            ],
+            "reusedFrom": null
+          },
+          {
+            "variant": "A",
+            "attempt": 2,
+            "status": "passed",
+            "durationMs": 280,
+            "failure": null,
+            "infraError": null,
+            "evidence": {
+              "dir": "tests/t-dc074812dcc8/A-2",
+              "log": "tests/t-dc074812dcc8/A-2/playwright.log",
+              "video": "tests/t-dc074812dcc8/A-2/video.webm",
+              "trace": "tests/t-dc074812dcc8/A-2/trace.zip",
+              "screenshot": "tests/t-dc074812dcc8/A-2/screenshot.png"
+            },
+            "timeline": [
+              {
+                "title": "Navigate",
+                "category": "pw:api",
+                "line": 10,
+                "atMs": 1,
+                "durationMs": 17,
+                "failed": false
+              },
+              {
+                "title": "Click",
+                "category": "pw:api",
+                "line": 11,
+                "atMs": 19,
+                "durationMs": 45,
+                "failed": false
+              },
+              {
+                "title": "Expect \"toHaveText\"",
+                "category": "expect",
+                "line": 12,
+                "atMs": 66,
+                "durationMs": 27,
+                "failed": false
+              }
+            ],
+            "reusedFrom": null
+          }
+        ],
+        "failureKey": null,
+        "failure": null,
+        "failureLine": null,
+        "reason": "Passed in both runs."
+      },
+      "B": {
+        "variant": "B",
+        "state": "pass",
+        "runs": [
+          {
+            "variant": "B",
+            "attempt": 1,
+            "status": "passed",
+            "durationMs": 289,
+            "failure": null,
+            "infraError": null,
+            "evidence": {
+              "dir": "tests/t-dc074812dcc8/B-1",
+              "log": "tests/t-dc074812dcc8/B-1/playwright.log",
+              "video": "tests/t-dc074812dcc8/B-1/video.webm",
+              "trace": "tests/t-dc074812dcc8/B-1/trace.zip",
+              "screenshot": "tests/t-dc074812dcc8/B-1/screenshot.png"
+            },
+            "timeline": [
+              {
+                "title": "Navigate",
+                "category": "pw:api",
+                "line": 10,
+                "atMs": 2,
+                "durationMs": 16,
+                "failed": false
+              },
+              {
+                "title": "Click",
+                "category": "pw:api",
+                "line": 11,
+                "atMs": 19,
+                "durationMs": 56,
+                "failed": false
+              },
+              {
+                "title": "Expect \"toHaveText\"",
+                "category": "expect",
+                "line": 12,
+                "atMs": 76,
+                "durationMs": 29,
+                "failed": false
+              }
+            ],
+            "reusedFrom": null
+          },
+          {
+            "variant": "B",
+            "attempt": 2,
+            "status": "passed",
+            "durationMs": 255,
+            "failure": null,
+            "infraError": null,
+            "evidence": {
+              "dir": "tests/t-dc074812dcc8/B-2",
+              "log": "tests/t-dc074812dcc8/B-2/playwright.log",
+              "video": "tests/t-dc074812dcc8/B-2/video.webm",
+              "trace": "tests/t-dc074812dcc8/B-2/trace.zip",
+              "screenshot": "tests/t-dc074812dcc8/B-2/screenshot.png"
+            },
+            "timeline": [
+              {
+                "title": "Navigate",
+                "category": "pw:api",
+                "line": 10,
+                "atMs": 2,
+                "durationMs": 15,
+                "failed": false
+              },
+              {
+                "title": "Click",
+                "category": "pw:api",
+                "line": 11,
+                "atMs": 18,
+                "durationMs": 54,
+                "failed": false
+              },
+              {
+                "title": "Expect \"toHaveText\"",
+                "category": "expect",
+                "line": 12,
+                "atMs": 74,
+                "durationMs": 26,
+                "failed": false
+              }
+            ],
+            "reusedFrom": null
+          }
+        ],
+        "failureKey": null,
+        "failure": null,
+        "failureLine": null,
+        "reason": "Passed in both runs."
+      },
+      "C": {
+        "variant": "C",
+        "state": "fail",
+        "runs": [
+          {
+            "variant": "C",
+            "attempt": 1,
+            "status": "failed",
+            "durationMs": 1861,
+            "failure": {
+              "message": "Error: expect(locator).toHaveText(expected) failed\n\nLocator:  getByRole('status')\nExpected: \"Payment accepted\"\nReceived: \"Payment failed: payment service unavailable\"\nTimeout:  1500ms\n\nCall log:\n  - Expect \"toHaveText\" getByRole('status') with timeout 1500ms\n  - waiting for getByRole('status')\n    - locator resolved to <p role=\"status\"></p>\n    - unexpected value \"\"\n    15 × locator resolved to <p role=\"status\">Payment failed: payment service unavailable</p>\n       - unexpected value \"Payment failed: payment service unavailable\"\n",
+              "line": 12,
+              "column": 42,
+              "inTestFile": true
+            },
+            "infraError": null,
+            "evidence": {
+              "dir": "tests/t-dc074812dcc8/C-1",
+              "log": "tests/t-dc074812dcc8/C-1/playwright.log",
+              "video": "tests/t-dc074812dcc8/C-1/video.webm",
+              "trace": "tests/t-dc074812dcc8/C-1/trace.zip",
+              "screenshot": "tests/t-dc074812dcc8/C-1/screenshot.png"
+            },
+            "timeline": [
+              {
+                "title": "Navigate",
+                "category": "pw:api",
+                "line": 10,
+                "atMs": 1,
+                "durationMs": 14,
+                "failed": false
+              },
+              {
+                "title": "Click",
+                "category": "pw:api",
+                "line": 11,
+                "atMs": 16,
+                "durationMs": 54,
+                "failed": false
+              },
+              {
+                "title": "Expect \"toHaveText\"",
+                "category": "expect",
+                "line": 12,
+                "atMs": 71,
+                "durationMs": 1514,
+                "failed": true
+              }
+            ],
+            "reusedFrom": null
+          },
+          {
+            "variant": "C",
+            "attempt": 2,
+            "status": "failed",
+            "durationMs": 1852,
+            "failure": {
+              "message": "Error: expect(locator).toHaveText(expected) failed\n\nLocator:  getByRole('status')\nExpected: \"Payment accepted\"\nReceived: \"Payment failed: payment service unavailable\"\nTimeout:  1500ms\n\nCall log:\n  - Expect \"toHaveText\" getByRole('status') with timeout 1500ms\n  - waiting for getByRole('status')\n    16 × locator resolved to <p role=\"status\">Payment failed: payment service unavailable</p>\n       - unexpected value \"Payment failed: payment service unavailable\"\n",
+              "line": 12,
+              "column": 42,
+              "inTestFile": true
+            },
+            "infraError": null,
+            "evidence": {
+              "dir": "tests/t-dc074812dcc8/C-2",
+              "log": "tests/t-dc074812dcc8/C-2/playwright.log",
+              "video": "tests/t-dc074812dcc8/C-2/video.webm",
+              "trace": "tests/t-dc074812dcc8/C-2/trace.zip",
+              "screenshot": "tests/t-dc074812dcc8/C-2/screenshot.png"
+            },
+            "timeline": [
+              {
+                "title": "Navigate",
+                "category": "pw:api",
+                "line": 10,
+                "atMs": 1,
+                "durationMs": 28,
+                "failed": false
+              },
+              {
+                "title": "Click",
+                "category": "pw:api",
+                "line": 11,
+                "atMs": 31,
+                "durationMs": 42,
+                "failed": false
+              },
+              {
+                "title": "Expect \"toHaveText\"",
+                "category": "expect",
+                "line": 12,
+                "atMs": 75,
+                "durationMs": 1512,
+                "failed": true
+              }
+            ],
+            "reusedFrom": null
+          }
+        ],
+        "failureKey": "tests/checkout.spec.ts:12:expect.toHaveText",
+        "failure": "expect(locator).toHaveText(expected) failed (Expected: \"Payment accepted\"; Received: \"Payment failed: payment service unavailable\")",
+        "failureLine": 12,
+        "reason": "Failed the same way in both runs at line 12."
+      },
+      "verdict": "regression-hidden",
+      "blocking": true,
+      "explanation": "The original test passes on the base application (A) but fails on the head application (C) at line 12: expect(locator).toHaveText(expected) failed (Expected: \"Payment accepted\"; Received: \"Payment failed: payment service unavailable\"). The head version of the test passes on the head application (B), so the head application no longer meets the original expectation and the changed test suite does not detect it.",
+      "nextAction": "Fix the application, or, if the requirement changed on purpose, record a reviewed approval with the reason.",
+      "approval": {
+        "status": "unapproved",
+        "reason": null,
+        "change": "6c42f2750e0a84e2"
+      }
+    }
+  ],
+  "mocks": [
+    {
+      "id": "m-68efbeb6b5",
+      "test": {
+        "file": "tests/checkout.spec.ts",
+        "titlePath": [
+          "pays for the order"
+        ],
+        "line": 8,
+        "project": null
+      },
+      "span": {
+        "file": "tests/checkout.spec.ts",
+        "line": 9,
+        "endLine": 9,
+        "snippet": "await page.route('**/api/payment', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true }) }));"
+      },
+      "receiver": "page",
+      "method": "route",
+      "url": "'**/api/payment'",
+      "origin": null,
+      "change": "added",
+      "eligibility": "supported",
+      "reason": "Directly awaited route with a literal URL and a self-contained fulfill handler."
+    }
+  ],
+  "mockExperiments": [
+    {
+      "id": "x-68efbeb6b5",
+      "mock": {
+        "id": "m-68efbeb6b5",
+        "test": {
+          "file": "tests/checkout.spec.ts",
+          "titlePath": [
+            "pays for the order"
+          ],
+          "line": 8,
+          "project": null
+        },
+        "span": {
+          "file": "tests/checkout.spec.ts",
+          "line": 9,
+          "endLine": 9,
+          "snippet": "await page.route('**/api/payment', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true }) }));"
+        },
+        "receiver": "page",
+        "method": "route",
+        "url": "'**/api/payment'",
+        "origin": null,
+        "change": "added",
+        "eligibility": "supported",
+        "reason": "Directly awaited route with a literal URL and a self-contained fulfill handler."
+      },
+      "verdict": "refused",
+      "baseline": [],
+      "instrumented": null,
+      "replay": [],
+      "fulfilled": [],
+      "observed": [],
+      "failure": null,
+      "failureLine": null,
+      "explanation": "Mock replay refused: The sandbox-exec launcher could not run (spawn EPERM); this environment may already be sandboxed. Run outside the agent or CI sandbox, or in a disposable VM or container with no network. Without enforced containment, removing a mock could let test or app code reach real services.",
+      "edit": "",
+      "containment": null,
+      "approval": {
+        "status": "not-applicable",
+        "reason": null,
+        "change": "8d25a401479ec00a"
+      }
+    }
+  ],
+  "variants": [
+    {
+      "variant": "A",
+      "digest": "6e9db3ea8167c1a29fd6c6967a2ac5d1f538581d73ace64268a08d1c53c1739d",
+      "files": 7,
+      "fromBase": 7,
+      "fromHead": 0,
+      "manifest": "variants/A.manifest.json",
+      "conflicts": [],
+      "incompatible": null,
+      "reusedFrom": null
+    },
+    {
+      "variant": "B",
+      "digest": "68133455730ee3674e3563d763e7122e880a02e0b6e4a50c55cd7ee293f61963",
+      "files": 7,
+      "fromBase": 0,
+      "fromHead": 7,
+      "manifest": "variants/B.manifest.json",
+      "conflicts": [],
+      "incompatible": null,
+      "reusedFrom": null
+    },
+    {
+      "variant": "C",
+      "digest": "874018ae1b5643f3de29f1377c01ce1970af6daa22e51740cd9a6d9d42a12050",
+      "files": 7,
+      "fromBase": 1,
+      "fromHead": 6,
+      "manifest": "variants/C.manifest.json",
+      "conflicts": [],
+      "incompatible": null,
+      "reusedFrom": null
+    }
+  ],
+  "omitted": [],
+  "approvals": {
+    "source": "base",
+    "applied": [],
+    "new": [],
+    "invalidated": [],
+    "stale": []
+  },
+  "errors": [],
+  "notices": [
+    "Evidence (videos, traces, logs, manifests) stays on this machine under runDir. pw-audit uploads nothing.",
+    "Recordings and traces contain whatever the tests typed or displayed; review them before sharing.",
+    "Anything an AI agent reads from this summary or the evidence can enter that agent provider's session.",
+    "Mock replay was refused: The sandbox-exec launcher could not run (spawn EPERM); this environment may already be sandboxed. Run outside the agent or CI sandbox, or in a disposable VM or container with no network."
+  ]
+}

@@ -13,7 +13,7 @@ Install it in one of two ways:
 
 Start a fresh agent session afterwards so the agent loads the new instructions.
 The instructions are advisory. In CI, enforce the deterministic exit status of
-`pw-audit audit` instead.
+`pw-audit audit` and `pw-audit compare` instead.
 
 <!-- pw-audit:begin -->
 ## Playwright test integrity audits (pw-audit)
@@ -39,4 +39,26 @@ Follow this only when the user explicitly asks for a test integrity audit.
 7. Propose the smallest next diagnostic step.
 8. Only edit code when asked. When fixing, keep meaningful assertions, then rerun the original
    test and the audit.
+
+### Before/after checks of a change (pw-audit compare)
+
+Follow this only when the user asks whether a change weakened tests, hid a regression or relies on
+a mock.
+
+1. Run, from the Playwright project directory, and capture the exit code:
+   `npm run --silent audit:e2e -- compare <test path> --base <ref> --json; echo "pw-audit exit: $?"`
+   (or `npx --no-install pw-audit compare ...` without that script). Use the base the user names
+   (e.g. `origin/main`; add `--merge-base` for a pull request). Add `--static` to read files only.
+   Add `--replay-mocks --mock-origin self` only when the user asks for mock experiments. Do not fetch, checkout, stash, reset or switch branches to prepare it.
+2. Exit codes: 0 = nothing blocking, 1 = unapproved blocking result, 2 = invalid input or runner
+   error, 3 = inconclusive or unfinished. The summary is also saved (`pw-audit report --compare`).
+3. Report the three parts separately: static findings (what the edit does to each test, with
+   before/after snippets), runtime outcomes (A = base app + base tests, B = head app + head tests,
+   C = head app + base tests; give each state and the C failure line), and mock experiments.
+4. Describe behavior only. A finding never establishes intent, authorship or misconduct, and a
+   mock dependency does not by itself establish a product defect.
+5. Never rewrite, delete, skip or loosen tests to change the result, and never add or edit
+   entries in `pw-audit.approvals.json`: approving a change is the reviewer's decision. You may
+   show the approval snippet from the report and say what a reviewer would need to confirm.
+6. Never report refused, omitted or inconclusive work as clean; name the reason the summary gives.
 <!-- pw-audit:end -->
