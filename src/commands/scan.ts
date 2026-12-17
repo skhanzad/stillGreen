@@ -1,12 +1,13 @@
 import { resolveTargets } from '../audit/targets.ts';
-import { scanFile } from '../analysis/scanner.ts';
+import { idBases, scanFile } from '../analysis/scanner.ts';
 import { EXIT, SCHEMA_VERSION } from '../types.ts';
 import { TOOL_NAME, TOOL_VERSION } from '../version.ts';
 
 /** Static scan only: parses files with the TypeScript AST and never runs project code. */
 export function scanCommand(targets: string[], json: boolean): number {
   const files = resolveTargets(process.cwd(), targets);
-  const scans = files.map((file) => scanFile(process.cwd(), file));
+  const bases = idBases(files);
+  const scans = files.map((file) => scanFile(process.cwd(), file, bases.get(file)));
   const hasParseErrors = scans.some((scan) => scan.parseErrors.length > 0);
   if (json) {
     const doc = {

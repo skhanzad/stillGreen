@@ -187,18 +187,19 @@
       }
     },
     "reviewItem": {
-      "type": "object", "additionalProperties": false, "required": ["id", "file", "kind", "category", "location", "snippet", "reason", "test"],
+      "type": "object", "additionalProperties": false, "required": ["id", "file", "kind", "category", "location", "snippet", "reason", "test", "testLine"],
       "properties": {
         "id": { "type": "string" },
         "file": { "type": "string" },
         "kind": {
-          "enum": ["network-mock", "init-script", "forced-action", "script-tag", "exposed-binding", "value-producing-evaluate", "non-awaited-evaluate", "ambiguous-evaluate", "hook-evaluate", "other-evaluate", "helper-indirection", "custom-fixture"]
+          "enum": ["network-mock", "init-script", "forced-action", "script-tag", "exposed-binding", "value-producing-evaluate", "non-awaited-evaluate", "ambiguous-evaluate", "hook-evaluate", "other-evaluate", "helper-indirection", "custom-fixture", "unrecognized-test"]
         },
         "category": { "enum": ["review", "unsupported"] },
         "location": { "$ref": "#/$defs/location" },
         "snippet": { "type": "string" },
         "reason": { "type": "string" },
-        "test": { "type": ["string", "null"] }
+        "test": { "type": ["string", "null"] },
+        "testLine": { "type": ["integer", "null"], "minimum": 1 }
       }
     }
   }

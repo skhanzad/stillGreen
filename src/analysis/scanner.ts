@@ -35,15 +35,29 @@ export function fingerprintStatement(text: string): string {
 }
 
 /** Scan a spec file on disk. Never executes project code: TypeScript AST only. */
-export function scanFile(projectRoot: string, relFile: string): ScanResult {
+export function scanFile(projectRoot: string, relFile: string, idBase?: string): ScanResult {
   const absFile = resolve(projectRoot, relFile);
-  return scanSource(relFile, readFileSync(absFile, 'utf8'), { projectRoot, absFile });
+  return scanSource(relFile, readFileSync(absFile, 'utf8'), { projectRoot, absFile }, idBase);
 }
 
-export function scanSource(file: string, source: string, origin?: { projectRoot: string; absFile: string }): ScanResult {
+/**
+ * Readable, collision-free ID prefixes: `dropdown` for tests/dropdown.spec.ts, plus a short path
+ * hash only when two selected files would otherwise share a prefix (a/checkout.spec.ts, b/checkout.spec.ts).
+ */
+export function idBases(files: readonly string[]): Map<string, string> {
+  const plain = new Map(files.map((file) => [file, slug(basename(file))]));
+  const counts = new Map<string, number>();
+  for (const base of plain.values()) counts.set(base, (counts.get(base) ?? 0) + 1);
+  return new Map(files.map((file) => {
+    const base = plain.get(file)!;
+    return [file, (counts.get(base) ?? 0) > 1 ? `${base}-${sha256(file).slice(0, 6)}` : base];
+  }));
+}
+
+export function scanSource(file: string, source: string, origin?: { projectRoot: string; absFile: string }, idBase?: string): ScanResult {
   const sourceFile = parseSource(file, source);
   const result: ScanResult = { file, tests: [], candidates: [], reviewItems: [], ignored: [], parseErrors: parseErrors(sourceFile) };
-  const base = slug(basename(file));
+  const base = idBase ?? slug(basename(file));
   const testNames = new Set<string>();
   const expectNames = new Set<string>();
   const imports = new Map<string, { specifier: string; imported: string }>();
@@ -59,7 +73,7 @@ export function scanSource(file: string, source: string, origin?: { projectRoot:
     if (result.reviewItems.some((item) => item.location.line === location.line && item.kind === kind)) return;
     result.reviewItems.push({
       id: `${base}-review-${result.reviewItems.length + 1}`, file, kind, category, location,
-      snippet: snippetOf(node), reason, test: scope?.test?.title ?? null,
+      snippet: snippetOf(node), reason, test: scope?.test?.title ?? null, testLine: scope?.test?.line ?? null,
     });
   };
   const ignore = (node: ts.Node, reason: string) => {
@@ -74,6 +88,8 @@ export function scanSource(file: string, source: string, origin?: { projectRoot:
     const specifier = statement.moduleSpecifier.text;
     const clause = statement.importClause;
     if (clause?.name) imports.set(clause.name.text, { specifier, imported: 'default' });
+    // `import test from '@playwright/test'`: the default export is `test`.
+    if (clause?.name && PLAYWRIGHT_MODULE.test(specifier)) testNames.add(clause.name.text);
     const named = clause?.namedBindings;
     if (named && ts.isNamespaceImport(named)) imports.set(named.name.text, { specifier, imported: '*' });
     if (!named || !ts.isNamedImports(named)) continue;
@@ -84,11 +100,34 @@ export function scanSource(file: string, source: string, origin?: { projectRoot:
       if (PLAYWRIGHT_MODULE.test(specifier)) {
         if (imported === 'test') testNames.add(local);
         if (imported === 'expect') expectNames.add(local);
-      } else if (specifier.startsWith('.') && imported === 'test') {
+      } else if (imported === 'test') {
+        // A local or aliased fixture module (`./fixtures`, `@/fixtures`): still a Playwright test function.
         testNames.add(local);
         inspectFixtureModule(specifier, element);
-      } else if (specifier.startsWith('.') && imported === 'expect') {
+      } else if (imported === 'expect') {
         expectNames.add(local);
+      }
+    }
+  }
+  // CommonJS: `const { test, expect } = require('@playwright/test')` (Playwright's JavaScript template).
+  for (const statement of sourceFile.statements) {
+    if (!ts.isVariableStatement(statement)) continue;
+    for (const declaration of statement.declarationList.declarations) {
+      const init = declaration.initializer;
+      if (!init || !ts.isCallExpression(init) || !ts.isIdentifier(init.expression) || init.expression.text !== 'require') continue;
+      const specifierNode = init.arguments[0];
+      if (!specifierNode || !ts.isStringLiteralLike(specifierNode)) continue;
+      const specifier = specifierNode.text;
+      if (!ts.isObjectBindingPattern(declaration.name)) continue;
+      for (const element of declaration.name.elements) {
+        if (!ts.isIdentifier(element.name)) continue;
+        const imported = element.propertyName && ts.isIdentifier(element.propertyName) ? element.propertyName.text : element.name.text;
+        imports.set(element.name.text, { specifier, imported });
+        if (imported === 'test') {
+          testNames.add(element.name.text);
+          if (!PLAYWRIGHT_MODULE.test(specifier)) inspectFixtureModule(specifier, element);
+        }
+        if (imported === 'expect') expectNames.add(element.name.text);
       }
     }
   }
@@ -100,6 +139,11 @@ export function scanSource(file: string, source: string, origin?: { projectRoot:
       for (const declaration of statement.declarationList.declarations) {
         const init = declaration.initializer;
         if (!ts.isIdentifier(declaration.name) || testNames.has(declaration.name.text) || !init) continue;
+        if (ts.isIdentifier(init) && testNames.has(init.text)) {
+          testNames.add(declaration.name.text); // `const it = test`
+          changed = true;
+          continue;
+        }
         if (ts.isCallExpression(init) && ts.isPropertyAccessExpression(init.expression) &&
           init.expression.name.text === 'extend' && ts.isIdentifier(init.expression.expression) &&
           testNames.has(init.expression.expression.text)) {
@@ -124,7 +168,7 @@ export function scanSource(file: string, source: string, origin?: { projectRoot:
   function inspectFixtureModule(specifier: string, at: ts.Node) {
     const target = origin ? resolveRelativeModule(origin.projectRoot, origin.absFile, specifier) : null;
     if (!origin || !target) {
-      review(at, 'custom-fixture', 'review', `test is imported from ${specifier}, which could not be analyzed.`, null);
+      review(at, 'custom-fixture', 'review', `test is imported from ${specifier}, which could not be analyzed (only relative imports are followed). Its fixtures may patch the page.`, null);
       return;
     }
     const loaded = loadModule(origin.projectRoot, target);
@@ -237,8 +281,11 @@ export function scanSource(file: string, source: string, origin?: { projectRoot:
       }
       if (method === 'addInitScript' && (onPage || onContext)) {
         const effects = analyzeBrowserFunction(args[0], sourceFile);
-        const detail = effects.writes.length > 0 ? ` It writes: ${effects.writes.map((w) => w.signal).join(', ')}.` : '';
-        review(call, 'init-script', 'review', `Init script runs before page scripts and can patch the app.${detail} Not replayed in this version.`, scope);
+        if (effects.writes.length > 0) {
+          review(call, 'init-script', 'unsupported', `Init script patches the page before app scripts run (${effects.writes.map((w) => w.signal).join(', ')}). Init scripts are not replayed in this version.`, scope);
+        } else {
+          review(call, 'init-script', 'review', 'Init script runs before page scripts and can patch the app. Not replayed in this version.', scope);
+        }
         return true;
       }
       if ((method === 'addScriptTag' || method === 'addStyleTag') && onPage) {
@@ -258,7 +305,10 @@ export function scanSource(file: string, source: string, origin?: { projectRoot:
         return true;
       }
     }
-    const passesPage = args.some((arg) => ts.isIdentifier(arg) && (scope.pages.has(arg.text) || scope.contexts.has(arg.text)));
+    const isPageName = (node: ts.Node) => ts.isIdentifier(node) && (scope.pages.has(node.text) || scope.contexts.has(node.text));
+    const passesPage = args.some((arg) => isPageName(arg) || (ts.isObjectLiteralExpression(arg) && arg.properties.some((property) =>
+      (ts.isShorthandPropertyAssignment(property) && isPageName(property.name)) ||
+      (ts.isPropertyAssignment(property) && isPageName(property.initializer)))));
     if (!passesPage) return false;
     const chain = chainOf(callee);
     const root = chain[0];
@@ -295,6 +345,7 @@ export function scanSource(file: string, source: string, origin?: { projectRoot:
           id: `${base}-${result.candidates.length + 1}`, file, kind, location: locate(statement),
           start: statement.getStart(sourceFile), end: statement.getEnd(), snippet: bound(text, SNIPPET_MAX),
           fingerprint: fingerprintStatement(text), signals: writes, test: scope.test,
+          receiver: (call.expression as ts.PropertyAccessExpression).expression.getText(sourceFile),
         };
         result.candidates.push(candidate);
       } else if (effects.unknownCalls.length > 0 || effects.opaque) {
@@ -306,12 +357,12 @@ export function scanSource(file: string, source: string, origin?: { projectRoot:
     if (usage === 'consumed') {
       if (writes.length > 0) {
         review(call, 'value-producing-evaluate', 'unsupported', `The result of page.evaluate is used, so it is never rewritten, but the function writes to the page (${writes.join(', ')}).`, scope);
-      } else if (effects.unknownCalls.length > 0) {
-        review(call, 'value-producing-evaluate', 'review', `The result of page.evaluate is used. Unknown calls: ${effects.unknownCalls.join(', ')}.`, scope);
+      } else if (effects.unknownCalls.length > 0 || effects.opaque) {
+        review(call, 'value-producing-evaluate', 'review', `The result of page.evaluate is used. ${effects.opaque ? 'Its function is not a literal, so its effects are unknown.' : `Unknown calls: ${effects.unknownCalls.join(', ')}.`}`, scope);
       } else ignore(call, 'Read-only page.evaluate whose value is used.');
       return;
     }
-    if (writes.length > 0 || effects.unknownCalls.length > 0) {
+    if (writes.length > 0 || effects.unknownCalls.length > 0 || effects.opaque) {
       review(call, 'non-awaited-evaluate', 'unsupported', 'page.evaluate is not awaited, so its timing is undefined. Not replayed.', scope);
     } else ignore(call, 'Read-only page.evaluate (not awaited).');
   }

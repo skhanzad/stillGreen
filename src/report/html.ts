@@ -55,7 +55,7 @@ function exhibit(side: 'a' | 'b', tag: string, title: string, statuses: string[]
   const caption = attempt
     ? media === 'video'
       ? `run ${attempt.attempt} of 2 · ${seconds(attempt.durationMs)} · ${links}`
-      : attempt.status === 'passed' ? 'end of test, after the assertion passed' : `at the failure${attempt.failure?.line ? ` (line ${attempt.failure.line})` : ''}`
+      : attempt.status === 'passed' ? 'end of test, after the assertion passed' : `at the failure${attempt.failure?.line ? ` (line ${Number(attempt.failure.line)})` : ''}`
     : '';
   return `<figure class="exhibit ${side}" style="margin:0">
 <header><span class="tag">${esc(tag)}</span><span>${esc(title)} ${statuses.map(statusChip).join(' ')}</span></header>
@@ -79,7 +79,7 @@ function markClass(finding: Finding, line: number, failed: boolean): string {
 function lane(side: 'a' | 'b', label: string, events: TimelineEvent[], finding: Finding): string {
   const marks = occurrences(events).map((event) => {
     const cls = markClass(finding, event.line!, event.failed);
-    return `<button class="mark ${cls}" data-at="${Math.round(event.atMs)}" data-line="${event.line}" data-occ="${event.occ}" title="${esc(`${event.title} · line ${event.line} · ${seconds(event.atMs)}`)}" aria-label="${esc(`${event.title}, line ${event.line}`)}"></button>`;
+    return `<button class="mark ${cls}" data-at="${Math.round(Number(event.atMs))}" data-line="${Number(event.line)}" data-occ="${Number(event.occ)}" title="${esc(`${event.title} · line ${event.line} · ${seconds(event.atMs)}`)}" aria-label="${esc(`${event.title}, line ${event.line}`)}"></button>`;
   });
   return `<div class="lane" data-run="${side}"><span class="label">${esc(label)}</span><div class="track">${marks.join('')}<span class="playhead"></span></div></div>`;
 }
@@ -94,7 +94,7 @@ function syncPoints(a: TimelineEvent[], b: TimelineEvent[], finding: Finding): s
     else points.set(key, { line: event.line!, occ: event.occ, title: event.title, at: event.atMs, failed: event.failed });
   }
   const buttons = [...points.values()].sort((x, y) => x.line - y.line || x.occ - y.occ).slice(0, 40).map((point) =>
-    `<button class="${markClass(finding, point.line, point.failed)}" data-line="${point.line}" data-occ="${point.occ}" title="${esc(point.title)}">L${point.line} ${esc(point.title.slice(0, 22))}</button>`);
+    `<button class="${markClass(finding, point.line, point.failed)}" data-line="${Number(point.line)}" data-occ="${Number(point.occ)}" title="${esc(point.title)}">L${Number(point.line)} ${esc(point.title.slice(0, 22))}</button>`);
   return `<div class="sync"><span class="hint">Jump both to</span>${buttons.join('')}</div>`;
 }
 
@@ -123,7 +123,7 @@ function diff(patch: string): string {
 function attemptsTable(attempts: Attempt[]): string {
   const rows = attempts.map((attempt) => `<tr><td>${esc(attempt.phase)} ${attempt.attempt}</td><td>${statusChip(attempt.status)}</td><td>${seconds(attempt.durationMs)}</td>
 <td>${attempt.phase === 'instrumented' ? esc(attempt.executedCandidates.join(', ') || 'none') : attempt.reachedNoop === null ? '—' : attempt.reachedNoop ? 'reached' : 'not reached'}</td>
-<td>${esc(attempt.failure ? `${attempt.failure.line ? `line ${attempt.failure.line}: ` : ''}${attempt.failure.message.split('\n')[0]}` : attempt.infraError ?? '')}</td>
+<td>${esc(attempt.failure ? `${attempt.failure.line ? `line ${Number(attempt.failure.line)}: ` : ''}${attempt.failure.message.split('\n')[0]}` : attempt.infraError ?? '')}</td>
 <td>${[attempt.evidence.video ? `<a href="${href(attempt.evidence.video)}">video</a>` : '', attempt.evidence.trace ? `<a href="${href(attempt.evidence.trace)}">trace</a>` : '', `<a href="${href(attempt.evidence.log)}">log</a>`].filter(Boolean).join(' · ')}</td></tr>`);
   return `<table class="attempts"><thead><tr><th>Run</th><th>Status</th><th>Time</th><th>Statement</th><th>Failure / error</th><th>Evidence</th></tr></thead><tbody>${rows.join('')}</tbody></table>`;
 }

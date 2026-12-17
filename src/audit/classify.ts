@@ -14,6 +14,8 @@ export interface ClassifyInput {
   instrumented: Attempt | null;
   replay: Attempt[];
   editProblems: string[];
+  /** Why the instrumented copy could not be prepared, if it could not. */
+  instrumentationProblems?: string[];
   /** Lines in the test that hold an awaited user action or an assertion. */
   actionLines: ReadonlySet<number>;
 }
@@ -50,6 +52,8 @@ function baselineProblem(attempts: Attempt[], expectedStatus: string): string | 
 }
 
 const UNUSABLE: AttemptStatus[] = ['infra_error', 'run_timeout', 'unmatched', 'interrupted', 'skipped'];
+/** Failures that say the environment broke, not that the app misbehaved. Never evidence of a dependency. */
+const INFRA_FAILURE = /net::ERR_|ECONNREFUSED|ECONNRESET|ETIMEDOUT|EADDRINUSE|has been closed|Target closed|Browser closed|Protocol error|crashed/i;
 
 export function classify(input: ClassifyInput): Classification {
   const { candidate, replay } = input;
@@ -57,6 +61,9 @@ export function classify(input: ClassifyInput): Classification {
 
   const baseline = baselineProblem(input.baseline, input.expectedStatus);
   if (baseline) return inconclusive(baseline);
+  if (input.instrumentationProblems && input.instrumentationProblems.length > 0) {
+    return inconclusive(`The instrumented copy could not be prepared: ${input.instrumentationProblems.join('; ')}.`);
+  }
   const instrumented = input.instrumented;
   if (!instrumented || instrumented.status !== 'passed') {
     return inconclusive(`The instrumented baseline did not pass (${instrumented?.status ?? 'not run'}). Instrumentation changed behavior or the test is flaky.`);
@@ -80,6 +87,8 @@ export function classify(input: ClassifyInput): Classification {
     return { verdict: 'no_dependency_observed', reason: 'The test still passed twice with the statement removed.', failure: null, failureLine: null };
   }
   if (statuses.includes('passed')) return inconclusive(`The replay outcome is inconsistent (${statusList(replay)}).`);
+  const infra = replay.find((attempt) => INFRA_FAILURE.test(attempt.failure?.message ?? ''));
+  if (infra) return inconclusive(`A replay failed with an infrastructure error, not an app assertion: ${firstLine(infra.failure?.message ?? '').slice(0, 200)}`);
 
   const lines = replay.map((attempt) => attempt.failure?.line ?? null);
   const [first, second] = lines;

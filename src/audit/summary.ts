@@ -26,6 +26,18 @@ interface BuilderOptions {
   maxCandidates: number;
 }
 
+const VERDICT_ORDER: Record<Finding['verdict'], number> = {
+  confirmed_dependency: 0,
+  inconclusive: 1,
+  not_evaluated: 2,
+  no_dependency_observed: 3,
+};
+
+/** Most severe first; ties keep file and line order so output stays stable. */
+function bySeverity(a: Finding, b: Finding): number {
+  return VERDICT_ORDER[a.verdict] - VERDICT_ORDER[b.verdict] || Number(a.approved) - Number(b.approved) || a.file.localeCompare(b.file) || a.line - b.line;
+}
+
 export class SummaryBuilder {
   readonly startedMs = Date.now();
   private readonly startedAt = new Date().toISOString();
@@ -56,7 +68,7 @@ export class SummaryBuilder {
   selectedTests(tests: ListedTest[]): void { this.tests = tests; }
   runsExecuted(count: number): void { this.runs = count; }
   addFinding(finding: Finding): void { this.findings.push(finding); }
-  hasFinding(id: string): boolean { return this.findings.some((finding) => finding.id === id); }
+  hasFinding(candidate: Pick<Candidate, 'id' | 'file'>): boolean { return this.findings.some((finding) => finding.id === candidate.id && finding.file === candidate.file); }
   markInterrupted(): void { this.interrupted = true; }
   staleApproval(approval: Approval): void { this.stale.push(approval); }
   notice(text: string): void { if (!this.notices.includes(text)) this.notices.push(text); }
@@ -64,15 +76,16 @@ export class SummaryBuilder {
     this.errors.push({ code, message: clean(message, 800), exitCode });
   }
   omit(candidate: Candidate, reason: string): void {
-    if (this.omitted.some((entry) => entry.candidateId === candidate.id)) return;
+    if (this.omitted.some((entry) => entry.candidateId === candidate.id && entry.file === candidate.file)) return;
     this.omitted.push({ candidateId: candidate.id, file: candidate.file, line: candidate.location.line, test: candidate.test.title, reason });
   }
 
+  /** Review items of the selected tests, matched by file and declaration line (titles can be templates). */
   private selectedReviewItems(): ReviewItem[] {
-    const titles = new Set(this.tests.map((test) => test.title));
+    const selectedTests = new Set(this.tests.map((test) => `${test.file}:${test.line}`));
     const selectedFiles = new Set(this.tests.map((test) => test.file));
     return this.scans.flatMap((scan) => scan.reviewItems).filter((item) =>
-      (this.tests.length === 0 || selectedFiles.has(item.file)) && (item.test === null || this.tests.length === 0 || titles.has(item.test)));
+      this.tests.length === 0 || (selectedFiles.has(item.file) && (item.testLine === null || selectedTests.has(`${item.file}:${item.testLine}`))));
   }
 
   private missingEvidence(): string[] {
@@ -176,7 +189,7 @@ export class SummaryBuilder {
         ignoredReadOnly: this.scans.reduce((total, scan) => total + scan.ignored.length, 0),
         runsExecuted: this.runs,
       },
-      findings: this.findings.slice(0, MAX_ITEMS).map(boundFinding),
+      findings: [...this.findings].sort(bySeverity).slice(0, MAX_ITEMS).map(boundFinding),
       reviewItems: reviewItems.slice(0, MAX_ITEMS).map((item) => ({ ...item, snippet: clean(item.snippet, 400), reason: clean(item.reason, 400) })),
       omitted: this.omitted.slice(0, MAX_ITEMS),
       staleApprovals: this.stale.map((approval) => ({ ...approval, reason: clean(approval.reason, 300) })),

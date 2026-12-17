@@ -1,5 +1,13 @@
 // Minimal app for the pw-audit gate fixtures: a menu button whose handler is missing.
 import { createServer } from 'node:http';
+import { mkdirSync, writeFileSync } from 'node:fs';
+
+// Like Vite or webpack, write a cache into node_modules on start. Under pw-audit this must land in
+// the disposable copy, never in the original project's node_modules.
+if (process.env.PW_AUDIT) {
+  mkdirSync('node_modules/.cache/pw-audit-gate', { recursive: true });
+  writeFileSync('node_modules/.cache/pw-audit-gate/started', String(process.pid));
+}
 
 const port = Number(process.env.PORT ?? 4280);
 const page = (handler) => `<!doctype html><html><head><title>Gates</title></head><body>

@@ -14,10 +14,15 @@ function countBreaks(text: string): number {
   return (text.match(/\n/g) ?? []).length;
 }
 
-/** The text that replaces a candidate statement: a no-op that keeps the await and the line count. */
+/**
+ * The text that replaces a candidate statement. It is one block statement, so it stays valid as the
+ * body of a braceless `if`/`else`/loop. It keeps one browser round trip (an empty evaluate on the same
+ * page), so removing the patch does not also remove its timing, and it keeps the line count.
+ */
 export function noopText(candidate: Candidate, originalStatement: string, eol: string): string {
   const marker = JSON.stringify(`${NOOP_MARKER}:${candidate.id}`);
-  return `console.log(${marker}); await Promise.resolve(); /* pw-audit: removed ${candidate.id} */${eol.repeat(countBreaks(originalStatement))}`;
+  const receiver = /^[A-Za-z_$][\w$]*$/.test(candidate.receiver) ? candidate.receiver : 'page';
+  return `{ console.log(${marker}); await ${receiver}.evaluate(() => undefined); } /* pw-audit: removed ${candidate.id} */${eol.repeat(countBreaks(originalStatement))}`;
 }
 
 /** Replace exactly one statement with a no-op, preserving every other byte and all line numbers. */
@@ -26,12 +31,15 @@ export function replaceWithNoop(source: string, candidate: Candidate): string {
   return source.slice(0, candidate.start) + noopText(candidate, original, lineBreak(source)) + source.slice(candidate.end);
 }
 
-/** Insert hit markers on the same line, right before each candidate statement. */
+/**
+ * Wrap each candidate statement as `{ console.log(hit); <statement> }` on its own lines, so a
+ * braceless `if (x) await page.evaluate(...)` stays conditional and every line number is kept.
+ */
 export function instrument(source: string, candidates: Candidate[]): string {
   let out = source;
   for (const candidate of [...candidates].sort((a, b) => b.start - a.start)) {
     const marker = JSON.stringify(`${HIT_MARKER}:${candidate.id}`);
-    out = `${out.slice(0, candidate.start)}console.log(${marker}); ${out.slice(candidate.start)}`;
+    out = `${out.slice(0, candidate.start)}{ console.log(${marker}); ${out.slice(candidate.start, candidate.end)} }${out.slice(candidate.end)}`;
   }
   return out;
 }

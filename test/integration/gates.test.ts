@@ -1,10 +1,14 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
+import { createServer } from 'node:http';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { setTimeout as delay } from 'node:timers/promises';
+import { freePort } from '../../src/runner/playwright.ts';
 import { validateSummary } from '../../src/schema/validate.ts';
 import type { AuditSummary } from '../../src/types.ts';
-import { allFilesContain, cliEnv, json, liveProcessesFor, makeProject, runCli, tempDir, treeHash } from './helpers.ts';
+import { allFilesContain, cliEnv, json, liveProcessesFor, makeProject, ROOT, runCli, tempDir, treeHash } from './helpers.ts';
 
 const project = makeProject('gates');
 const audit = async (args: string[], env?: Record<string, string>) => {
@@ -32,7 +36,8 @@ test('unsupported helper: reported as a coverage limit, never as clean or confir
 });
 
 test('flaky baseline: inconclusive with a useful reason (exit 3)', async () => {
-  const { code, summary } = await audit(['tests/flaky.spec.ts']);
+  const state = tempDir('flaky-state');
+  const { code, summary } = await audit(['tests/flaky.spec.ts', '--pass-env', 'FLAKY_STATE_DIR'], cliEnv({ FLAKY_STATE_DIR: state }));
   assert.equal(code, 3);
   assert.equal(summary.findings[0]?.verdict, 'inconclusive');
   assert.deepEqual(summary.findings[0]?.baseline, ['passed', 'failed']);
@@ -143,4 +148,119 @@ test('a symlink escaping the project root is rejected (exit 2)', async () => {
   const result = await runCli(escaping, ['audit', 'tests/approved.spec.ts', '--project', 'chromium', '--json']);
   assert.equal(result.code, 2);
   assert.equal(json<AuditSummary>(result.stdout).errors[0]?.code, 'escaping-symlink');
+});
+
+test('a test the scanner cannot recognize is reported as unanalyzed, never clean (exit 3)', async () => {
+  const { code, summary } = await audit(['tests/namespace.spec.ts']);
+  assert.equal(code, 3);
+  assert.equal(summary.findings.length, 0);
+  const item = summary.reviewItems.find((entry) => entry.kind === 'unrecognized-test');
+  assert.equal(item?.category, 'unsupported');
+  assert.equal(item?.testLine, 5);
+});
+
+test('template-literal titles: unsupported items are matched by line, not title (exit 3)', async () => {
+  const { code, summary } = await audit(['tests/template.spec.ts']);
+  assert.equal(code, 3);
+  const item = summary.reviewItems.find((entry) => entry.kind === 'non-awaited-evaluate');
+  assert.equal(item?.category, 'unsupported');
+  assert.equal(item?.testLine, 7);
+});
+
+test('a patch in a braceless if/else is replayed with a valid edit and confirmed (exit 1)', async () => {
+  const { code, summary } = await audit(['tests/braceless.spec.ts']);
+  const finding = summary.findings[0]!;
+  assert.equal(code, 1, finding.reason);
+  assert.equal(finding.verdict, 'confirmed_dependency');
+  assert.equal(finding.line, 6);
+  assert.equal(finding.failureLine, 9);
+});
+
+test('a running dev server is never reused: the trial cannot start, so the result is inconclusive (exit 3)', async () => {
+  const port = await freePort();
+  const devServer = createServer((_request, response) => {
+    // A "fixed" build: if pw-audit used this server, the replay would pass and the run would look clean.
+    response.end('<button id="toggle" onclick="document.querySelector(\'#menu\').hidden=false">Open menu</button><ul id="menu" role="menu" hidden><li>x</li></ul>');
+  });
+  await new Promise<void>((resolve) => devServer.listen(port, '127.0.0.1', resolve));
+  try {
+    const { code, summary } = await audit(['tests/braceless.spec.ts', '--config', 'playwright.devserver.config.ts', '--pass-env', 'DEV_PORT'], cliEnv({ DEV_PORT: String(port) }));
+    assert.equal(code, 3);
+    assert.equal(summary.findings[0]?.verdict, 'inconclusive');
+    assert.match(summary.findings[0]?.reason ?? '', /already used|could not run/i);
+  } finally {
+    devServer.close();
+  }
+});
+
+test('SIGKILL of pw-audit: the orphaned run stops itself and the next audit sweeps the temp copy', async () => {
+  const outputDir = tempDir('pw-audit-it-out-');
+  let pid = 0;
+  const result = await runCli(project, ['audit', 'tests/slow.spec.ts', '--project', 'chromium', '--json', '--output-dir', outputDir], {
+    onStderr: (chunk, child) => {
+      if (chunk.includes('baseline 1/2') && !pid) {
+        pid = child.pid ?? 0;
+        setTimeout(() => child.kill('SIGKILL'), 4000);
+      }
+    },
+  });
+  assert.equal(result.code, null, 'killed by a signal');
+  const runId = readdirSync(join(outputDir, 'runs'))[0]!;
+  const ownedBy = (dir: string) => {
+    try {
+      return JSON.parse(readFileSync(join(tmpdir(), dir, 'pw-audit-owner.json'), 'utf8')).pid as number;
+    } catch {
+      return 0;
+    }
+  };
+  const leftovers = () => readdirSync(tmpdir()).filter((dir) => dir.startsWith('pw-audit-') && ownedBy(dir) === pid);
+  assert.equal(leftovers().length, 1, 'SIGKILL cannot be handled, so the temp copy is left for the sweep');
+  for (let waited = 0; waited < 15_000 && liveProcessesFor(runId).length > 0; waited += 500) await delay(500);
+  assert.deepEqual(liveProcessesFor(runId), [], 'the orphan watchdog stops Playwright, the browser and the app');
+  await audit(['tests/readonly.spec.ts']);
+  assert.deepEqual(leftovers(), [], 'the next audit removes workspaces of dead pw-audit processes');
+});
+
+test('output directory safety: the project root, a parent, or a symlink is refused (exit 2)', async () => {
+  const isolated = makeProject('gates');
+  for (const dir of ['.', '..']) {
+    const result = await runCli(isolated, ['audit', 'tests/readonly.spec.ts', '--project', 'chromium', '--output-dir', dir]);
+    assert.equal(result.code, 2);
+    assert.match(result.stderr, /invalid-output-dir/);
+  }
+  symlinkSync(tempDir(), join(isolated, '.pw-audit'));
+  const linked = await runCli(isolated, ['audit', 'tests/readonly.spec.ts', '--project', 'chromium']);
+  assert.equal(linked.code, 2);
+  assert.match(linked.stderr, /symlink/);
+});
+
+test('an existing directory keeps its own .gitignore', async () => {
+  const isolated = makeProject('gates');
+  mkdirSync(join(isolated, 'evidence'));
+  writeFileSync(join(isolated, 'evidence', '.gitignore'), 'keep-me\n');
+  const result = await runCli(isolated, ['audit', 'tests/readonly.spec.ts', '--project', 'chromium', '--json', '--output-dir', 'evidence']);
+  assert.equal(result.code, 0);
+  assert.equal(readFileSync(join(isolated, 'evidence', '.gitignore'), 'utf8'), 'keep-me\n');
+});
+
+test('report --open refuses a tampered latest.json pointer (exit 2)', async () => {
+  const isolated = makeProject('gates');
+  mkdirSync(join(isolated, '.pw-audit'));
+  writeFileSync(join(isolated, '.pw-audit', 'latest.json'), JSON.stringify({ runId: 'x', report: '../../evil.html', summary: 's', exitCode: 0 }));
+  const result = await runCli(isolated, ['report', '--open']);
+  assert.equal(result.code, 2);
+  assert.match(result.stderr, /invalid-pointer/);
+});
+
+test('--config outside the project is refused (exit 2)', async () => {
+  const outside = join(tempDir(), 'playwright.config.ts');
+  writeFileSync(outside, 'export default {};\n');
+  const result = await runCli(project, ['audit', 'tests/readonly.spec.ts', '--project', 'chromium', '--json', '--config', outside]);
+  assert.equal(result.code, 2);
+  assert.equal(json<AuditSummary>(result.stdout).errors[0]?.code, 'config-outside-project');
+});
+
+test('dev-server caches written to node_modules stay in the disposable copy', () => {
+  // Every audit above started the gate server, which writes node_modules/.cache like Vite does.
+  assert.equal(existsSync(join(ROOT, 'node_modules', '.cache', 'pw-audit-gate')), false);
 });

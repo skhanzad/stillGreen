@@ -1,7 +1,7 @@
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { createServer } from 'node:net';
-import { basename, dirname, extname, join, relative } from 'node:path';
+import { basename, dirname, extname, isAbsolute, join, relative, resolve } from 'node:path';
 import { AuditError } from '../errors.ts';
 import { REPORTER_PATH } from '../paths.ts';
 import { escapeRegExp, toPosix } from '../util/text.ts';
@@ -78,8 +78,14 @@ export function locatePlaywright(projectRoot: string): PlaywrightInstall {
 
 export function findConfig(projectRoot: string, explicit?: string): string {
   if (explicit) {
-    if (!existsSync(join(projectRoot, explicit))) throw new AuditError('config-missing', `Playwright config not found: ${explicit}`);
-    return toPosix(explicit);
+    const absolute = resolve(projectRoot, explicit);
+    if (!existsSync(absolute)) throw new AuditError('config-missing', `Playwright config not found: ${explicit}`);
+    // The config is re-located inside each disposable copy, so it must live inside the project.
+    const rel = relative(realpathSync(projectRoot), realpathSync(absolute));
+    if (rel === '' || rel.startsWith('..') || isAbsolute(rel)) {
+      throw new AuditError('config-outside-project', `--config must point to a file inside the project (${explicit}). Run pw-audit from the directory that contains the Playwright config.`);
+    }
+    return toPosix(rel);
   }
   const found = CONFIG_NAMES.find((name) => existsSync(join(projectRoot, name)));
   if (!found) throw new AuditError('config-missing', `No playwright.config.* found in ${projectRoot}. Run pw-audit from the Playwright project root or pass --config.`);
@@ -102,8 +108,23 @@ import base from ${JSON.stringify(specifier)};
 const evidence = ${evidence} as const;
 const cfg: any = (base as any)?.default ?? base;
 const outputDir = ${JSON.stringify(outputDir)};
+// Every trial starts its own disposable app: never attach to a dev server that is already running.
+const pinServer = (server: any) => ({ ...server, reuseExistingServer: false });
+const webServer = Array.isArray(cfg.webServer) ? cfg.webServer.map(pinServer) : cfg.webServer ? pinServer(cfg.webServer) : undefined;
+// Orphan watchdog: if pw-audit itself dies (even by SIGKILL), stop this run and its browsers and servers.
+const parentPid = Number(process.env.PW_AUDIT_PARENT_PID);
+if (parentPid > 0 && !process.env.TEST_WORKER_INDEX && process.ppid === parentPid) {
+  const watchdog = setInterval(() => {
+    if (process.ppid === parentPid) return;
+    clearInterval(watchdog);
+    try { process.kill(process.pid, 'SIGINT'); } catch {}
+    setTimeout(() => { try { process.kill(-process.pid, 'SIGKILL'); } catch {} process.exit(1); }, 5000).unref();
+  }, 1000);
+  watchdog.unref();
+}
 export default {
   ...cfg,
+  ...(webServer ? { webServer } : {}),
   use: { ...(cfg.use ?? {}), ...evidence },
   ...(Array.isArray(cfg.projects)
     ? { projects: cfg.projects.map((project: any) => ({ ...project, outputDir, use: { ...(project.use ?? {}), ...evidence } })) }
@@ -153,7 +174,8 @@ export interface RunRequest {
 
 export async function runPlaywright(request: RunRequest): Promise<PlaywrightRun> {
   const wrapper = writeWrapperConfig(request.copyRoot, request.configRel, request.reportFile, request.outputDir);
-  const outcome = await runSupervised(process.execPath, [request.install.cliPath, 'test', '--config', wrapper, ...request.args], {
+  // CLI flags beat project-level retries/repeatEach/workers, which the wrapper config cannot override.
+  const outcome = await runSupervised(process.execPath, [request.install.cliPath, 'test', '--config', wrapper, '--retries=0', '--repeat-each=1', '--workers=1', ...request.args], {
     cwd: request.copyRoot,
     env: request.env,
     timeoutMs: request.timeoutMs,
@@ -171,9 +193,13 @@ export async function runPlaywright(request: RunRequest): Promise<PlaywrightRun>
   return { outcome, doc };
 }
 
-/** CLI filter for one file (regex-escaped, so file names are literal), optionally at a line. */
+/**
+ * CLI filter for one file, optionally at a line. Regex-escaped so file names are literal, and
+ * anchored at a path separator (`[/]tests/a\.spec\.ts`): it matches only that path and can never
+ * be mistaken for a CLI option, even for a file named `--x.spec.ts`.
+ */
 export function fileFilter(file: string, line?: number): string {
-  const escaped = escapeRegExp(toPosix(file));
+  const escaped = `[/]${escapeRegExp(toPosix(file))}`;
   return line === undefined ? escaped : `${escaped}:${line}`;
 }
 

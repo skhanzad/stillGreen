@@ -47,6 +47,8 @@ export interface Candidate {
   fingerprint: string;
   signals: string[];
   test: TestRef;
+  /** Source text of the page the statement evaluates on (e.g. `page`); the no-op keeps one round trip to it. */
+  receiver: string;
 }
 
 /** Things surfaced for a human, never replayed. `unsupported` items make the audit incomplete. */
@@ -62,7 +64,8 @@ export type ReviewKind =
   | 'hook-evaluate'
   | 'other-evaluate'
   | 'helper-indirection'
-  | 'custom-fixture';
+  | 'custom-fixture'
+  | 'unrecognized-test';
 export type ReviewCategory = 'review' | 'unsupported';
 
 export interface ReviewItem {
@@ -74,6 +77,8 @@ export interface ReviewItem {
   snippet: string;
   reason: string;
   test: string | null;
+  /** Line of the enclosing test declaration (null for file-level items such as fixtures). */
+  testLine: number | null;
 }
 
 export interface IgnoredItem {

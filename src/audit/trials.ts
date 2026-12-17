@@ -2,6 +2,7 @@ import { existsSync, mkdirSync, mkdtempSync, realpathSync, renameSync } from 'no
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { AuditError } from '../errors.ts';
+import { claimWorkspace, onExitSync, sweepStaleWorkspaces } from '../runner/cleanup.ts';
 import { buildChildEnv } from '../runner/env.ts';
 import { fileFilter, freePort, runPlaywright, type PlaywrightInstall, type ReporterDoc } from '../runner/playwright.ts';
 import type { Attempt, Phase } from '../types.ts';
@@ -41,12 +42,17 @@ export class TrialRunner {
   budgetExhausted = false;
   private readonly tempRoot: string;
   private readonly snapshot: string;
+  private readonly forgetExitHook: () => void;
   private counter = 0;
 
   constructor(settings: TrialSettings) {
     this.settings = settings;
     this.plan = planCopy(settings.projectRoot, [settings.outputDir]);
+    sweepStaleWorkspaces();
     this.tempRoot = realpathSync(mkdtempSync(join(tmpdir(), 'pw-audit-')));
+    claimWorkspace(this.tempRoot);
+    // Even a hard exit (second Ctrl-C) removes the temporary copies.
+    this.forgetExitHook = onExitSync(() => removeTree(this.tempRoot));
     this.snapshot = join(this.tempRoot, 'snapshot');
     materialize(this.plan, this.snapshot);
   }
@@ -72,12 +78,13 @@ export class TrialRunner {
     cloneSnapshot(this.snapshot, copyRoot);
     prepare?.(copyRoot);
     const port = await freePort();
+    // Tests learn only that they run under pw-audit and which port to use, never the phase:
+    // the baseline and the replay must look identical to the code under test.
     const { env } = buildChildEnv(process.env, {
       PW_AUDIT: '1',
       PW_AUDIT_PORT: String(port),
-      PW_AUDIT_PHASE: phase,
-      PW_AUDIT_ATTEMPT: String(attempt),
       PW_AUDIT_RUN_ID: this.settings.runId,
+      PW_AUDIT_PARENT_PID: String(process.pid),
     }, this.settings.passEnv);
     const logFile = join(evidenceDir, 'playwright.log');
     try {
@@ -121,6 +128,7 @@ export class TrialRunner {
 
   dispose(): void {
     removeTree(this.tempRoot);
+    this.forgetExitHook();
   }
 }
 

@@ -1,5 +1,6 @@
 import { execFileSync, spawn } from 'node:child_process';
 import { closeSync, openSync } from 'node:fs';
+import { onExitSync } from './cleanup.ts';
 
 /**
  * Process supervision: every child runs in its own process group, its descendants are tracked
@@ -34,7 +35,9 @@ const active = new Set<() => Promise<void>>();
 function snapshot(): ProcessInfo[] {
   if (IS_WINDOWS) return [];
   try {
-    const output = execFileSync('ps', ['-A', '-o', 'pid=,ppid=,comm='], { encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 });
+    // A minimal environment: `ps` needs no credentials from ours.
+    const env = { PATH: process.env.PATH ?? '/usr/bin:/bin', LC_ALL: 'C' };
+    const output = execFileSync('ps', ['-A', '-o', 'pid=,ppid=,comm='], { encoding: 'utf8', env, maxBuffer: 16 * 1024 * 1024 });
     return output.split('\n').flatMap((line) => {
       const match = line.trim().match(/^(\d+)\s+(\d+)\s+(.*)$/);
       return match ? [{ pid: Number(match[1]), ppid: Number(match[2]), command: match[3] ?? '' }] : [];
@@ -154,6 +157,17 @@ export function runSupervised(command: string, args: string[], options: RunOptio
     };
     options.signal?.addEventListener('abort', onAbort, { once: true });
     active.add(kill);
+    // If pw-audit exits abruptly (second Ctrl-C, uncaught error), kill the whole tree synchronously.
+    const forgetExitHook = onExitSync(() => {
+      if (!child.pid || IS_WINDOWS) return;
+      try {
+        process.kill(-child.pid, 'SIGKILL');
+      } catch {
+        // group already gone
+      }
+      const now = new Map(snapshot().map((info) => [info.pid, info.command]));
+      signalAll([...tracked].filter(([pid, command]) => now.get(pid) === command).map(([pid]) => pid), 'SIGKILL');
+    });
 
     const finish = async (exitCode: number | null, signal: NodeJS.Signals | null) => {
       if (settled) return;
@@ -164,6 +178,7 @@ export function runSupervised(command: string, args: string[], options: RunOptio
       // Sweep stragglers that outlived the child (detached browsers or web servers).
       if (child.pid) await (killing ?? terminate(child.pid, tracked));
       active.delete(kill);
+      forgetExitHook();
       closeSync(fd);
       resolve({ exitCode, signal, timedOut, cancelled, durationMs: Date.now() - started });
     };

@@ -2,7 +2,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { randomBytes } from 'node:crypto';
 import { join } from 'node:path';
 import { instrument, noopPatch, replaceWithNoop, verifyInstrumentation, verifyNoopEdit } from '../analysis/rewrite.ts';
-import { actionLines, scanFile } from '../analysis/scanner.ts';
+import { actionLines, idBases, scanFile } from '../analysis/scanner.ts';
 import { AuditError, describeError, isAuditError } from '../errors.ts';
 import { findConfig, locatePlaywright, type ListedTest } from '../runner/playwright.ts';
 import type { Attempt, Candidate, Finding, ScanResult } from '../types.ts';
@@ -56,7 +56,8 @@ export async function runAudit(options: AuditOptions): Promise<AuditResult> {
   try {
     const files = resolveTargets(options.projectRoot, options.targets);
     builder.selectionFiles(files);
-    scans = files.map((file) => scanFile(options.projectRoot, file));
+    const bases = idBases(files);
+    scans = files.map((file) => scanFile(options.projectRoot, file, bases.get(file)));
     for (const scan of scans) {
       sources.set(scan.file, readFileSync(join(options.projectRoot, scan.file), 'utf8'));
       if (scan.parseErrors.length > 0) throw new AuditError('parse-error', `${scan.file} has syntax errors: ${scan.parseErrors[0]}`);
@@ -91,7 +92,7 @@ export async function runAudit(options: AuditOptions): Promise<AuditResult> {
         if (!(error instanceof BudgetExhausted) && !(isAuditError(error) && error.code === 'cancelled')) throw error;
         // Never let an unfinished candidate disappear: it is reported as omitted, so the audit is incomplete.
         const reason = error instanceof BudgetExhausted ? 'The run budget was exhausted before this candidate finished.' : 'The audit was cancelled before this candidate finished.';
-        for (const candidate of entry.candidates) if (!builder.hasFinding(candidate.id)) builder.omit(candidate, reason);
+        for (const candidate of entry.candidates) if (!builder.hasFinding(candidate)) builder.omit(candidate, reason);
         builder.notice(error instanceof BudgetExhausted ? 'The run budget was exhausted; remaining candidates were not evaluated.' : 'The audit was cancelled.');
       }
     }
@@ -133,6 +134,19 @@ async function selectTests(runner: TrialRunner, files: string[], scans: ScanResu
   const reported = new Set<string>();
   for (const test of inFiles) {
     const key = `${test.file}:${test.line}:${test.project}`;
+    const scan = scans.find((entry) => entry.file === test.file);
+    if (scan && !scan.tests.some((ref) => ref.line === test.line)) {
+      // Playwright runs this test but the scanner never saw it: unanalyzed code must not count as clean.
+      if (!scan.reviewItems.some((item) => item.kind === 'unrecognized-test' && item.testLine === test.line)) {
+        scan.reviewItems.push({
+          id: `${scan.file}:${test.line}:unrecognized`, file: test.file, kind: 'unrecognized-test', category: 'unsupported',
+          location: { line: test.line, column: test.column, endLine: test.line, endColumn: test.column },
+          snippet: test.title,
+          reason: 'Playwright runs this test, but pw-audit could not find its declaration in the source (unrecognized test binding or generated test), so its patches were not analyzed.',
+          test: test.title, testLine: test.line,
+        });
+      }
+    }
     const candidates = scans.find((scan) => scan.file === test.file)?.candidates.filter((candidate) => candidate.test.line === test.line) ?? [];
     const shared = inFiles.filter((other) => `${other.file}:${other.line}:${other.project}` === key).length > 1;
     if (shared) {
@@ -170,11 +184,13 @@ async function auditTest(runner: TrialRunner, entry: SelectedTest, source: strin
     if (result.infraError?.startsWith('browser-missing')) throw new AuditError('browser-missing', result.infraError.replace(/^browser-missing:\s*/, ''));
   }
   let instrumented: Attempt | null = null;
+  let instrumentationProblems: string[] = [];
   if (baseline.every((attempt) => attempt.status === 'passed') && listed.expectedStatus === 'passed') {
     const marked = instrument(source, candidates);
     const check = verifyInstrumentation(listed.file, source, marked, candidates);
-    if (!check.ok) throw new AuditError('instrumentation-failed', `Could not instrument ${listed.file}: ${check.problems.join('; ')}`);
-    instrumented = await runner.trial(label, 'instrumented', 1, expected, (copy) => writeFileSync(join(copy, listed.file), marked), null);
+    // A bad edit makes these candidates inconclusive; it never aborts the whole audit.
+    if (check.ok) instrumented = await runner.trial(label, 'instrumented', 1, expected, (copy) => writeFileSync(join(copy, listed.file), marked), null);
+    else instrumentationProblems = check.problems;
   }
   const lines = actionLines(listed.file, source, listed.line);
   for (const candidate of candidates) {
@@ -196,7 +212,7 @@ async function auditTest(runner: TrialRunner, entry: SelectedTest, source: strin
         throw error;
       }
     }
-    const verdict = classify({ candidate, expectedStatus: listed.expectedStatus, baseline, instrumented, replay, editProblems: edit.problems, actionLines: lines });
+    const verdict = classify({ candidate, expectedStatus: listed.expectedStatus, baseline, instrumented, replay, editProblems: edit.problems, instrumentationProblems, actionLines: lines });
     const approval = findApproval(approvals, candidate);
     const finding: Finding = {
       id: candidate.id,

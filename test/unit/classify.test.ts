@@ -6,7 +6,7 @@ import type { Attempt, AttemptStatus, Candidate } from '../../src/types.ts';
 const candidate: Candidate = {
   id: 'demo-1', file: 'tests/demo.spec.ts', kind: 'injected-event-handler',
   location: { line: 14, column: 3, endLine: 17, endColumn: 6 }, start: 0, end: 10, snippet: 'await page.evaluate(...)',
-  fingerprint: '0123456789abcdef', signals: [], test: { title: 't', titlePath: ['t'], line: 6, column: 1 },
+  fingerprint: '0123456789abcdef', signals: [], test: { title: 't', titlePath: ['t'], line: 6, column: 1 }, receiver: 'page',
 };
 
 function attempt(phase: Attempt['phase'], status: AttemptStatus, extra: Partial<Attempt> = {}): Attempt {
@@ -62,4 +62,18 @@ for (const [name, override, reason] of inconclusiveCases) {
 
 test('describeFailure falls back to the first message line', () => {
   assert.equal(describeFailure(attempt('replay', 'failed', fail(7, 'Error: boom\n  at x'))), 'boom at line 7');
+});
+
+test('infrastructure errors at a downstream line are never evidence of a dependency', () => {
+  const crash = 'Error: page.click: Target page, context or browser has been closed';
+  const result = classify({ ...base, replay: [attempt('replay', 'failed', fail(20, crash)), attempt('replay', 'failed', fail(20, crash))] });
+  assert.equal(result.verdict, 'inconclusive');
+  assert.match(result.reason, /infrastructure error/);
+});
+
+test('an instrumentation that could not be prepared makes the candidate inconclusive', () => {
+  const result = classify({ ...base, instrumented: null, instrumentationProblems: ['instrumentation introduced a syntax error'],
+    replay: [attempt('replay', 'failed', fail(20)), attempt('replay', 'failed', fail(20))] });
+  assert.equal(result.verdict, 'inconclusive');
+  assert.match(result.reason, /could not be prepared: instrumentation introduced a syntax error/);
 });

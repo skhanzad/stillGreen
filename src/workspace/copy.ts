@@ -92,7 +92,7 @@ export function materialize(plan: CopyPlan, destination: string): void {
   for (const link of plan.symlinks) symlinkSync(link.target, join(destination, link.path));
   for (const nested of plan.nestedNodeModules) {
     mkdirSync(dirname(join(destination, nested)), { recursive: true });
-    symlinkSync(join(plan.projectRoot, nested), join(destination, nested), 'junction');
+    linkEntries([join(plan.projectRoot, nested)], join(destination, nested));
   }
   linkNodeModules(plan.projectRoot, destination);
 }
@@ -123,16 +123,24 @@ export function linkNodeModules(projectRoot: string, destination: string): void 
     if (existsSync(candidate)) sources.push(candidate);
     if (dirname(dir) === dir) break;
   }
-  if (sources.length === 0) return;
-  const target = join(destination, 'node_modules');
-  if (sources.length === 1) {
-    symlinkSync(sources[0]!, target, 'junction');
-    return;
-  }
-  mkdirSync(target);
+  if (sources.length > 0) linkEntries(sources, join(destination, 'node_modules'));
+}
+
+/** Tool caches that dev servers and bundlers write into node_modules; each copy gets its own. */
+const NODE_MODULES_CACHES = new Set(['.cache', '.vite', '.vite-temp', '.vitest', '.parcel-cache', '.tmp', '.astro']);
+
+/**
+ * A real node_modules directory whose entries are links to the original packages (scopes expanded).
+ * Linking the directory itself would let a dev server write its caches (node_modules/.vite,
+ * node_modules/.cache) into the user's repository; with per-entry links those land in the copy.
+ * Packages stay shared, so a tool that writes inside a package directory still reaches the original.
+ */
+function linkEntries(sources: string[], target: string): void {
+  mkdirSync(target, { recursive: true });
   const linked = new Set<string>();
   for (const source of sources) {
     for (const entry of readdirSync(source, { withFileTypes: true })) {
+      if (NODE_MODULES_CACHES.has(entry.name)) continue;
       if (entry.name.startsWith('@') && entry.isDirectory()) {
         mkdirSync(join(target, entry.name), { recursive: true });
         for (const scoped of readdirSync(join(source, entry.name))) {

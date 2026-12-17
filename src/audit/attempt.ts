@@ -25,18 +25,25 @@ function videoOrigin(steps: ReportedStep[]): number {
   return create ? create.startMs + create.durationMs : 0;
 }
 
+/** The reporter JSON is written by the project's own Playwright process: accept only real line numbers. */
+function lineNumber(value: unknown): number | null {
+  return typeof value === 'number' && Number.isInteger(value) && value > 0 ? value : null;
+}
+
+const finite = (value: unknown): number => (typeof value === 'number' && Number.isFinite(value) ? value : 0);
+
 export function buildTimeline(result: ReportedResult, testFile: string): TimelineEvent[] {
   const origin = videoOrigin(result.steps);
   return result.steps
-    .filter((step) => step.file === testFile && step.line !== null && ['pw:api', 'expect', 'test.step'].includes(step.category))
+    .filter((step) => step.file === testFile && lineNumber(step.line) !== null && ['pw:api', 'expect', 'test.step'].includes(step.category))
     .slice(0, 200)
     .map((step) => ({
-      title: clean(step.title, 120),
+      title: clean(String(step.title), 120),
       category: step.category,
-      line: step.line,
-      atMs: Math.max(0, Math.round(step.startMs - origin)),
-      durationMs: Math.round(step.durationMs),
-      failed: step.error,
+      line: lineNumber(step.line),
+      atMs: Math.max(0, Math.round(finite(step.startMs) - finite(origin))),
+      durationMs: Math.max(0, Math.round(finite(step.durationMs))),
+      failed: step.error === true,
     }));
 }
 
@@ -48,12 +55,12 @@ function markers(stdout: string[], marker: string): string[] {
 }
 
 function failureOf(result: ReportedResult, testFile: string): AttemptFailure | null {
-  const error = result.errors.find((candidate) => candidate.file === testFile && candidate.line !== null) ?? result.errors[0];
+  const error = result.errors.find((candidate) => candidate.file === testFile && lineNumber(candidate.line) !== null) ?? result.errors[0];
   if (!error) return null;
   return {
-    message: clean(error.message, MESSAGE_MAX),
-    line: error.file === testFile ? error.line : null,
-    column: error.file === testFile ? error.column : null,
+    message: clean(String(error.message), MESSAGE_MAX),
+    line: error.file === testFile ? lineNumber(error.line) : null,
+    column: error.file === testFile ? lineNumber(error.column) : null,
     inTestFile: error.file === testFile,
   };
 }

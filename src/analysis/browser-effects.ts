@@ -51,7 +51,9 @@ const SYNTHETIC_METHODS = new Set([
   'scrollTo', 'scrollBy', 'scroll', 'scrollIntoView', 'play', 'pause',
 ]);
 const STATE_METHODS = new Set(['setItem', 'removeItem', 'clear', 'pushState', 'replaceState', 'assign', 'reload']);
-const OVERRIDE_CALLS = new Set(['defineProperty', 'defineProperties', 'setPrototypeOf', 'assign', 'define']);
+const OVERRIDE_CALLS = new Set(['defineProperty', 'defineProperties', 'setPrototypeOf', 'assign', 'define', 'freeze', 'seal', 'preventExtensions']);
+/** In-place mutators: on app state (`window.cart.items.push(x)`) they are page writes. */
+const MUTATOR_METHODS = new Set(['push', 'pop', 'shift', 'unshift', 'splice', 'sort', 'reverse', 'fill', 'copyWithin', 'set', 'add', 'delete', 'clear']);
 const READ_METHODS = new Set([
   'querySelector', 'querySelectorAll', 'getElementById', 'getElementsByClassName', 'getElementsByTagName',
   'getElementsByName', 'closest', 'matches', 'contains', 'getAttribute', 'hasAttribute', 'getAttributeNames',
@@ -60,11 +62,11 @@ const READ_METHODS = new Set([
   'reduce', 'includes', 'indexOf', 'lastIndexOf', 'slice', 'join', 'split', 'trim', 'toLowerCase',
   'toUpperCase', 'startsWith', 'endsWith', 'replace', 'replaceAll', 'match', 'matchAll', 'test',
   'toString', 'toFixed', 'stringify', 'parse', 'from', 'isArray', 'now', 'log', 'info', 'warn', 'error',
-  'debug', 'getItem', 'key', 'checkValidity', 'reportValidity', 'push', 'pop', 'shift', 'unshift',
-  'concat', 'flat', 'flatMap', 'at', 'sort', 'reverse', 'then', 'catch', 'finally', 'resolve', 'all',
+  'debug', 'getItem', 'key', 'checkValidity', 'reportValidity',
+  'concat', 'flat', 'flatMap', 'at', 'toSorted', 'toReversed', 'toSpliced', 'with', 'then', 'catch', 'finally', 'resolve', 'all',
   'race', 'allSettled', 'setTimeout', 'requestAnimationFrame', 'requestIdleCallback', 'round',
   'floor', 'ceil', 'abs', 'max', 'min', 'random', 'getSelection', 'elementFromPoint', 'elementsFromPoint',
-  'animate', 'getAnimations', 'hasOwnProperty', 'fromEntries', 'getOwnPropertyNames', 'freeze',
+  'animate', 'getAnimations', 'hasOwnProperty', 'fromEntries', 'getOwnPropertyNames', 'isFrozen', 'get', 'has',
 ]);
 const READ_GLOBAL_CALLS = new Set([
   'Number', 'String', 'Boolean', 'Array', 'Object', 'JSON', 'Math', 'Date', 'Promise', 'Set', 'Map',
@@ -124,7 +126,7 @@ function collectLocals(root: ts.Node): { declared: Set<string>; pureData: Set<st
       addBinding(node.name);
       const init = node.initializer;
       if (ts.isIdentifier(node.name) && init && (ts.isObjectLiteralExpression(init) || ts.isArrayLiteralExpression(init) ||
-        ts.isNewExpression(init) && ts.isIdentifier(init.expression) && ['Map', 'Set', 'Array', 'Object'].includes(init.expression.text))) {
+        ts.isNewExpression(init) && ts.isIdentifier(init.expression) && ['Map', 'Set', 'Array', 'Object', 'URL', 'URLSearchParams', 'Date', 'RegExp', 'WeakMap', 'WeakSet'].includes(init.expression.text))) {
         pureData.add(node.name.text);
       }
     } else if (ts.isParameter(node)) {
@@ -222,7 +224,7 @@ function analyzeBody(root: ts.Node, sourceFile: ts.SourceFile): BrowserEffects {
     } else if (SYNTHETIC_METHODS.has(name) && domReceiver) {
       add('synthetic-event', `${text}()`);
     } else if ((root === 'Object' || root === 'Reflect' || root === 'customElements') && OVERRIDE_CALLS.has(name)) {
-      if (name === 'assign') {
+      if (name === 'assign' || name === 'freeze' || name === 'seal' || name === 'preventExtensions') {
         const firstArg = call.arguments[0];
         const target = firstArg ? rootIdentifier(firstArg) : null;
         if (firstArg && ts.isObjectLiteralExpression(firstArg)) return;
@@ -231,6 +233,14 @@ function analyzeBody(root: ts.Node, sourceFile: ts.SourceFile): BrowserEffects {
       add('function-override', `${text}()`);
     } else if (STATE_METHODS.has(name) && root !== null && /^(localStorage|sessionStorage|history|location|window|document)$/.test(root)) {
       add('state-mutation', `${text}()`);
+    } else if (name === 'replace' && /(^|\.)location$/.test(owner ? chainText(owner, sourceFile) : '')) {
+      add('state-mutation', `${text}()`);
+    } else if (MUTATOR_METHODS.has(name)) {
+      // Fresh values (Array.from(...).sort()) are harmless; locals may alias app state (unknown);
+      // globals and app objects (window.cart.items.push) are page writes.
+      if (root !== null && READ_GLOBAL_CALLS.has(root)) return;
+      if (root === null || declared.has(root) || root === 'document') unknownCalls.push(`${text}()`);
+      else add('state-mutation', `${text}()`);
     } else if (!READ_METHODS.has(name)) {
       unknownCalls.push(`${text}()`);
     }
