@@ -353,6 +353,9 @@ Other limitations:
 - A "confirmed dependency" is evidence, not a verdict on intent: it proves neither deliberate cheating nor a product bug.
 - The disposable copy is **not a security sandbox**. Audit only projects you trust. (`compare --replay-mocks` adds network containment for its mock runs only; it does not make untrusted code safe to run.)
 - `compare` verifies at most `--max-tests` tests and replays at most `--max-candidates` mocks, one Playwright project per run; tests generated in loops cannot be addressed by location and are inconclusive. Mock containment is verified on macOS; the Linux `unshare` path is implemented but has not run on a hosted runner yet. A redirect of an *unmocked* request to another loopback port is not intercepted by Playwright routing; outbound (non-loopback) traffic is blocked by the OS either way.
+- **`compare` on real projects (static sweep of 16 open-source repositories, [docs/experiments/2026-12-16-real-codebases.md](docs/experiments/2026-12-16-real-codebases.md)):**
+  - **Test discovery.** Tests are recognized only in `*.spec.*` / `*.test.*` files, and only when `test` comes from `@playwright/test` or a recognized `test.extend` in the same file. A `test` that is default-imported from a local fixtures module or made by a factory function is **not seen and not flagged**, so a change to those tests can come out clean. Check the "N test(s) in scope" count against your suite.
+  - **Precision.** In a hand-checked sample of findings, 44% were wrong, mostly from mispaired before/after assertions, renamed `describe` blocks, and equivalent skips that were refactored. Treat static findings as pointers for review, not as verdicts.
 
 ## Security and privacy
 

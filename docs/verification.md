@@ -169,6 +169,10 @@ The recorded run, [docs/demo/compare-transcript.txt](demo/compare-transcript.txt
 
 The whole script takes 47–48 seconds on this machine.
 
+### Real codebases (static mode)
+
+`compare --static` replayed 356 recent commits from 16 open-source Playwright projects ([docs/experiments/2026-12-16-real-codebases.md](experiments/2026-12-16-real-codebases.md)). It produced no crashes or timeouts, at 0.5–4.8 s per run. It recognized about 100% of tests in 11 projects, but only 24% (tldraw) and 2% (starlight) in two others, where it exited 0 without a warning. Two projects (cal.com and immich) failed safe with `no-tests` because of file naming. Of 45 hand-checked findings, 13 were useful, 12 accurate but noise, and 20 incorrect. The A/B/C and mock-replay stages were not run on these projects.
+
 ## Not verified
 
 - **Linux, and Node.js 22.12 (the minimum engine).** [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) runs Ubuntu and macOS on Node 22 and 24, but it has not run on hosted runners yet. Windows is not supported.

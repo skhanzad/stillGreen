@@ -1,0 +1,5 @@
+repos/
+results.jsonl
+sample.json
+review-*.json
+*.log

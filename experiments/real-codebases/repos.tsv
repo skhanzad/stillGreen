@@ -1,0 +1,16 @@
+facebook/lexical	.	packages/lexical-playground/__tests__/e2e	playwright.config.mjs	400
+tldraw/tldraw	apps/examples/e2e	.	playwright.config.ts	600
+calcom/cal.com	.	apps/web/playwright	playwright.config.ts	300
+n8n-io/n8n	packages/quality/testing/playwright	tests	playwright.config.ts	300
+grafana/grafana	.	e2e-playwright	playwright.config.ts	300
+freeCodeCamp/freeCodeCamp	e2e	.	playwright.config.ts	400
+toeverything/AFFiNE	tests/affine-local	e2e	playwright.config.ts	600
+twentyhq/twenty	packages/twenty-e2e-testing	tests	playwright.config.ts	600
+documenso/documenso	packages/app-tests	e2e	playwright.config.ts	800
+actualbudget/actual	packages/desktop-client	e2e	playwright.config.ts	600
+Milkdown/milkdown	e2e	tests	playwright.config.ts	1500
+vercel/swr	test/e2e	.	playwright.config.ts	1500
+withastro/starlight	packages/starlight	__e2e__	playwright.config.ts	1500
+mui/material-ui	test/e2e-website	.	playwright.config.ts	1500
+immich-app/immich	e2e	src/specs	playwright.config.ts	800
+mermaid-js/mermaid-live-editor	.	tests	playwright.config.ts	0
