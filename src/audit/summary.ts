@@ -41,6 +41,7 @@ export class SummaryBuilder {
   private stale: Approval[] = [];
   private notices: string[] = [];
   private runs = 0;
+  private interrupted = false;
   private playwright: string | null = null;
 
   constructor(options: BuilderOptions, runId: string, runDir: string) {
@@ -55,6 +56,8 @@ export class SummaryBuilder {
   selectedTests(tests: ListedTest[]): void { this.tests = tests; }
   runsExecuted(count: number): void { this.runs = count; }
   addFinding(finding: Finding): void { this.findings.push(finding); }
+  hasFinding(id: string): boolean { return this.findings.some((finding) => finding.id === id); }
+  markInterrupted(): void { this.interrupted = true; }
   staleApproval(approval: Approval): void { this.stale.push(approval); }
   notice(text: string): void { if (!this.notices.includes(text)) this.notices.push(text); }
   error(code: string, message: string, exitCode: ExitCode = EXIT.error): void {
@@ -95,7 +98,7 @@ export class SummaryBuilder {
     const unapproved = confirmed.filter((finding) => !finding.approved);
     const inconclusive = count('inconclusive') + count('not_evaluated');
     const hasFatal = this.errors.some((error) => error.exitCode === EXIT.error);
-    const incomplete = this.errors.length > 0 || inconclusive > 0 || this.omitted.length > 0 || unsupported.length > 0 || missing.length > 0;
+    const incomplete = this.interrupted || this.errors.length > 0 || inconclusive > 0 || this.omitted.length > 0 || unsupported.length > 0 || missing.length > 0;
     const exitCode: ExitCode = hasFatal ? EXIT.error : unapproved.length > 0 ? EXIT.confirmed : incomplete ? EXIT.incomplete : EXIT.clean;
     const status: AuditSummary['status'] = exitCode === EXIT.error ? 'error' : exitCode === EXIT.confirmed ? 'confirmed_dependency' : exitCode === EXIT.incomplete ? 'incomplete' : 'clean';
     const candidatesFound = this.findings.length + this.omitted.filter((entry) => !this.findings.some((finding) => finding.id === entry.candidateId)).length;
@@ -113,6 +116,7 @@ export class SummaryBuilder {
           this.omitted.length ? `${this.omitted.length} omitted` : '',
           unsupported.length ? `${unsupported.length} unsupported construct${unsupported.length === 1 ? '' : 's'}` : '',
           missing.length ? 'evidence missing' : '',
+          this.interrupted ? 'interrupted' : '',
           this.errors.length ? this.errors[0]!.message : '',
         ].filter(Boolean);
         return `Incomplete, not clean: ${parts.join(', ')}.`;

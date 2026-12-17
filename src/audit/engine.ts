@@ -89,6 +89,9 @@ export async function runAudit(options: AuditOptions): Promise<AuditResult> {
         await auditTest(runner, entry, sources.get(entry.listed.file) ?? '', approvals, builder, options);
       } catch (error) {
         if (!(error instanceof BudgetExhausted) && !(isAuditError(error) && error.code === 'cancelled')) throw error;
+        // Never let an unfinished candidate disappear: it is reported as omitted, so the audit is incomplete.
+        const reason = error instanceof BudgetExhausted ? 'The run budget was exhausted before this candidate finished.' : 'The audit was cancelled before this candidate finished.';
+        for (const candidate of entry.candidates) if (!builder.hasFinding(candidate.id)) builder.omit(candidate, reason);
         builder.notice(error instanceof BudgetExhausted ? 'The run budget was exhausted; remaining candidates were not evaluated.' : 'The audit was cancelled.');
       }
     }
@@ -101,7 +104,10 @@ export async function runAudit(options: AuditOptions): Promise<AuditResult> {
       builder.runsExecuted(runner.runsExecuted);
       runner.dispose();
     }
-    if (options.signal.aborted) builder.notice('The audit was interrupted; results are incomplete.');
+    if (options.signal.aborted) {
+      builder.markInterrupted();
+      builder.notice('The audit was interrupted; results are incomplete.');
+    }
   }
   return { builder, runDir, scans, sources };
 }
@@ -111,6 +117,9 @@ async function selectTests(runner: TrialRunner, files: string[], scans: ScanResu
   const listed = await runner.list(files, options.project, grep);
   if (listed.timedOut) throw new AuditError('list-timeout', 'Listing tests exceeded the per-run timeout.');
   if (!listed.doc) throw new AuditError('list-failed', `Playwright could not list tests (exit ${listed.exitCode}). See ${listed.logFile}`);
+  if (listed.doc.errors.some((error) => /No tests found/i.test(error.message))) {
+    throw new AuditError('no-tests-selected', `Zero tests selected (files: ${files.join(', ')}${options.project ? `, project: ${options.project}` : ''}${options.grep ? `, grep: ${options.grep}` : ''}).`);
+  }
   if (listed.doc.errors.length > 0) throw new AuditError('list-failed', `Playwright could not load the tests: ${clean(listed.doc.errors[0]?.message ?? '', 600)}`);
   const inFiles = listed.doc.listed.filter((test) => files.includes(test.file));
   const projects = [...new Set(inFiles.map((test) => test.project))];
