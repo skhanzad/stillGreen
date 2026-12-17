@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
+import { PACKAGE_JSON_PATH } from './paths.ts';
 
-const packageJson = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')) as {
+const packageJson = JSON.parse(readFileSync(PACKAGE_JSON_PATH, 'utf8')) as {
   name: string;
   version: string;
 };

@@ -2,13 +2,15 @@ import { readFileSync } from 'node:fs';
 import { Ajv2020 } from 'ajv/dist/2020.js';
 import type { ErrorObject, ValidateFunction } from 'ajv';
 
-export const SCHEMA_URL = new URL('../../schema/audit-summary.schema.json', import.meta.url);
+import { SCHEMA_PATH } from '../paths.ts';
+
+export { SCHEMA_PATH };
 
 let validator: ValidateFunction | null = null;
 
 function compile(): ValidateFunction {
   if (validator) return validator;
-  const schema = JSON.parse(readFileSync(SCHEMA_URL, 'utf8')) as object;
+  const schema = JSON.parse(readFileSync(SCHEMA_PATH, 'utf8')) as object;
   // `format` keywords are annotations here; we do not ship ajv-formats.
   const ajv = new Ajv2020({ allErrors: true, strict: true, validateFormats: false });
   validator = ajv.compile(schema);

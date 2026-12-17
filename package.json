@@ -42,7 +42,9 @@
     "test:unit": "node --disable-warning=ExperimentalWarning --test --test-reporter=spec 'test/unit/**/*.test.ts'",
     "test:integration": "npm run build && node --disable-warning=ExperimentalWarning --test --test-concurrency=1 --test-reporter=spec 'test/integration/**/*.test.ts'",
     "bundle:python": "npm run build && node scripts/bundle-python.mjs",
-    "pack:check": "npm pack --dry-run"
+    "pack:check": "npm pack --dry-run",
+    "test:python": "npm run bundle:python && cd python && uv run --isolated --with pytest --with-editable . pytest -q tests",
+    "build:python": "npm run bundle:python && cd python && rm -rf dist && uv build"
   },
   "dependencies": {
     "ajv": "8.20.0",

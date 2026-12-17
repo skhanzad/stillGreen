@@ -1,12 +1,12 @@
 import { existsSync, lstatSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { writeAtomic } from '../audit/summary.ts';
 import { AuditError } from '../errors.ts';
+import { INSTRUCTIONS_PATH } from '../paths.ts';
 import { EXIT } from '../types.ts';
 import { sha256 } from '../util/text.ts';
 
-export const INSTRUCTIONS_PATH = fileURLToPath(new URL('../../integrations/agent-instructions.md', import.meta.url));
+export { INSTRUCTIONS_PATH };
 const BEGIN = /<!-- pw-audit:begin(?: sha256=([0-9a-f]{12}))? -->/g;
 const END = '<!-- pw-audit:end -->';
 

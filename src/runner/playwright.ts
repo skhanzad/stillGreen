@@ -2,8 +2,8 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { createServer } from 'node:net';
 import { basename, dirname, extname, join, relative } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { AuditError } from '../errors.ts';
+import { REPORTER_PATH } from '../paths.ts';
 import { escapeRegExp, toPosix } from '../util/text.ts';
 import { runSupervised, type RunOutcome } from './process.ts';
 
@@ -59,7 +59,7 @@ export interface ReporterDoc {
 }
 
 const CONFIG_NAMES = ['playwright.config.ts', 'playwright.config.js', 'playwright.config.mts', 'playwright.config.mjs', 'playwright.config.cts', 'playwright.config.cjs'];
-export const REPORTER_PATH = fileURLToPath(new URL('../reporter/pw-audit-reporter.cjs', import.meta.url));
+export { REPORTER_PATH };
 
 /** Use the project's own @playwright/test. pw-audit never downloads or installs packages. */
 export function locatePlaywright(projectRoot: string): PlaywrightInstall {

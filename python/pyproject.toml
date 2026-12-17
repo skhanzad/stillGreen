@@ -1,0 +1,39 @@
+[build-system]
+requires = ["hatchling>=1.26"]
+build-backend = "hatchling.build"
+
+[project]
+name = "stillgreen"
+version = "0.1.0"
+description = "pw-audit: does your passing Playwright test still pass when the browser-side patch is removed? Local, deterministic test-integrity auditor."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.9"
+authors = [{ name = "sourena khanzadeh" }]
+keywords = ["playwright", "testing", "e2e", "test-integrity", "audit", "claude-code", "codex"]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Environment :: Console",
+  "Intended Audience :: Developers",
+  "Operating System :: MacOS",
+  "Operating System :: POSIX :: Linux",
+  "Programming Language :: JavaScript",
+  "Programming Language :: Python :: 3",
+  "Topic :: Software Development :: Quality Assurance",
+  "Topic :: Software Development :: Testing",
+]
+dependencies = []
+
+[project.scripts]
+pw-audit = "stillgreen._cli:main"
+stillgreen = "stillgreen._cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/stillgreen"]
+# The bundle is generated (and git-ignored), so it must be force-included.
+artifacts = ["src/stillgreen/_bundle/**"]
+
+[tool.hatch.build.targets.sdist]
+include = ["src/stillgreen", "tests", "README.md", "LICENSE"]
+artifacts = ["src/stillgreen/_bundle/**"]
