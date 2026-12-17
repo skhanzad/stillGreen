@@ -326,7 +326,9 @@ export function analyzeStatic(base: Revision, head: Revision, inventory: Invento
   }
   for (const [dir, list] of snapshotDirs) {
     const spec = dir.replace(/-snapshots$/, '');
-    const tests = (headModels.get(spec)?.tests ?? []).filter((test) => test.facts.assertions.some((assertion) => SNAPSHOT_MATCHERS.has(assertion.matcher)));
+    // `<spec>-snapshots/` belongs to one spec; a custom snapshotPathTemplate folder may serve any test.
+    const owners = headModels.has(spec) ? [headModels.get(spec)!] : [...headModels.values()];
+    const tests = owners.flatMap((model) => model.tests).filter((test) => test.facts.assertions.some((assertion) => SNAPSHOT_MATCHERS.has(assertion.matcher)));
     findings.add({
       rule: 'snapshot-changed', priority: 'review', confidence: 'high', file: dir, tests: tests.map(id),
       before: null, after: located(1, list.join('\n')),

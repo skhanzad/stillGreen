@@ -39,6 +39,7 @@ export interface CompareOptions {
 export interface CompareContext {
   options: CompareOptions;
   builder: CompareSummaryBuilder;
+  runId: string;
   runDir: string;
   revisions: LoadedRevisions;
   inventory: Inventory;
@@ -124,7 +125,7 @@ export async function runCompare(options: CompareOptions, runtime: RuntimeStage 
       : { state: 'ran', reason: `Compared ${analysis.pairs.length} test(s) in ${inventory.specs.length} spec file(s).` };
     if (!options.staticOnly) {
       if (!runtime) throw new AuditError('internal-error', 'The runtime stage is not available.');
-      await runtime({ options, builder, runDir, revisions, inventory, analysis });
+      await runtime({ options, builder, runId, runDir, revisions, inventory, analysis });
     }
     builder.approvals = applyApprovals(approvals, [
       ...builder.findings.map((finding) => staticApprovable(finding, options.project)),

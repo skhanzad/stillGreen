@@ -230,7 +230,7 @@ export class CompareSummaryBuilder {
         const kind = blocker.split(':')[0]!;
         counts.set(kind, (counts.get(kind) ?? 0) + 1);
       }
-      const parts = [...counts].map(([kind, count]) => `${count} ${kind}`);
+      const parts = [...counts].map(([kind, count]) => (kind === 'strict' ? `${count} unapproved high-priority static finding(s) under --strict` : `${count} ${kind}`));
       return `${prefix}Blocking: ${parts.join(', ')}.${incomplete.length > 0 ? ` Also incomplete: ${incomplete[0]}.` : ''}`;
     }
     if (status === 'incomplete') return `${prefix}Incomplete: ${incomplete[0]}${incomplete.length > 1 ? ` (+${incomplete.length - 1} more)` : ''}.${reviewNote}`;
