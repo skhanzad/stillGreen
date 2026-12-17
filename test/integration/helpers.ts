@@ -1,5 +1,5 @@
 import { execFileSync, spawn } from 'node:child_process';
-import { cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, realpathSync, statSync, symlinkSync } from 'node:fs';
+import { cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, symlinkSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
@@ -9,8 +9,18 @@ export const ROOT = realpathSync(fileURLToPath(new URL('../../', import.meta.url
 export const CLI = join(ROOT, 'dist', 'cli.js');
 export const DEMO = join(ROOT, 'examples', 'checkout-demo');
 
+const created: string[] = [];
+// Each test file runs in its own process: remove its temp dirs when it exits.
+// Symlinks inside (node_modules) are removed, never followed. Set PW_AUDIT_KEEP_TEMP=1 to keep them for debugging.
+process.on('exit', () => {
+  if (process.env.PW_AUDIT_KEEP_TEMP === '1') return;
+  for (const dir of created) rmSync(dir, { recursive: true, force: true });
+});
+
 export function tempDir(prefix = 'pw-audit-it-'): string {
-  return realpathSync(mkdtempSync(join(tmpdir(), prefix)));
+  const dir = realpathSync(mkdtempSync(join(tmpdir(), prefix)));
+  created.push(dir);
+  return dir;
 }
 
 /** Copy a fixture project to a temp dir and link the repo's node_modules (which has @playwright/test). */
