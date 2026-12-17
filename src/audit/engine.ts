@@ -181,7 +181,10 @@ async function auditTest(runner: TrialRunner, entry: SelectedTest, source: strin
   for (const attempt of [1, 2]) {
     const result = await runner.trial(label, 'baseline', attempt, expected, null, null);
     baseline.push(result);
-    if (result.infraError?.startsWith('browser-missing')) throw new AuditError('browser-missing', result.infraError.replace(/^browser-missing:\s*/, ''));
+    // Every later run would fail the same way: stop with a stable, actionable error.
+    for (const code of ['browser-missing', 'browser-launch-failed']) {
+      if (result.infraError?.startsWith(`${code}:`)) throw new AuditError(code, result.infraError.slice(code.length + 1).trim());
+    }
   }
   let instrumented: Attempt | null = null;
   let instrumentationProblems: string[] = [];

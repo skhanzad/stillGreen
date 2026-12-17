@@ -8,7 +8,8 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { freePort } from '../../src/runner/playwright.ts';
 import { validateSummary } from '../../src/schema/validate.ts';
 import type { AuditSummary } from '../../src/types.ts';
-import { allFilesContain, cliEnv, json, liveProcessesFor, makeProject, ROOT, runCli, tempDir, treeHash } from './helpers.ts';
+import { spawn } from 'node:child_process';
+import { allFilesContain, CLI, cliEnv, json, liveProcessesFor, makeProject, ROOT, runCli, tempDir, treeHash } from './helpers.ts';
 
 const project = makeProject('gates');
 const audit = async (args: string[], env?: Record<string, string>) => {
@@ -258,6 +259,26 @@ test('--config outside the project is refused (exit 2)', async () => {
   const result = await runCli(project, ['audit', 'tests/readonly.spec.ts', '--project', 'chromium', '--json', '--config', outside]);
   assert.equal(result.code, 2);
   assert.equal(json<AuditSummary>(result.stdout).errors[0]?.code, 'config-outside-project');
+});
+
+test('agent sandboxes: blocked localhost and a blocked browser launch get distinct, actionable errors (exit 2)', { skip: process.platform !== 'darwin' }, async () => {
+  const cases: Array<[string, string]> = [
+    ['(version 1)(allow default)(deny network-bind (local ip "*:*"))', 'localhost-blocked'],
+    ['(version 1)(allow default)(deny mach-register)', 'browser-launch-failed'],
+  ];
+  for (const [profile, code] of cases) {
+    const outputDir = tempDir('pw-audit-it-sbx-');
+    const result = await new Promise<{ code: number | null; stdout: string }>((resolve) => {
+      const child = spawn('sandbox-exec', ['-p', profile, process.execPath, CLI, 'audit', 'tests/approved.spec.ts', '--project', 'chromium', '--json', '--quiet', '--output-dir', outputDir], { cwd: project, env: cliEnv() });
+      let stdout = '';
+      child.stdout.on('data', (chunk) => { stdout += chunk; });
+      child.on('exit', (exitCode) => resolve({ code: exitCode, stdout }));
+    });
+    assert.equal(result.code, 2, code);
+    const summary = json<AuditSummary>(result.stdout);
+    assert.equal(summary.errors[0]?.code, code);
+    assert.match(summary.errors[0]?.message ?? '', /sandbox/);
+  }
 });
 
 test('dev-server caches written to node_modules stay in the disposable copy', () => {

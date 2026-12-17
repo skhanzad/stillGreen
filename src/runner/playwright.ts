@@ -145,7 +145,14 @@ export function freePort(): Promise<number> {
   return new Promise((resolve, reject) => {
     const server = createServer();
     server.unref();
-    server.on('error', reject);
+    server.on('error', (error: NodeJS.ErrnoException) => {
+      if (error.code === 'EPERM' || error.code === 'EACCES') {
+        // Typical inside an agent sandbox (e.g. Codex workspace-write) that blocks local networking.
+        reject(new AuditError('localhost-blocked', 'This environment does not allow listening on 127.0.0.1, so Playwright cannot start the app or the browser. If an agent sandbox is running pw-audit, approve running this one command outside the sandbox (or allow local networking for it), or run it in a normal terminal.'));
+        return;
+      }
+      reject(error);
+    });
     server.listen(0, '127.0.0.1', () => {
       const address = server.address();
       const port = typeof address === 'object' && address ? address.port : 0;
@@ -203,8 +210,16 @@ export function fileFilter(file: string, line?: number): string {
   return line === undefined ? escaped : `${escaped}:${line}`;
 }
 
-const MISSING_BROWSER = /Executable doesn't exist|browserType\.launch|npx playwright install|Looks like Playwright .* was just installed or updated|Please run the following command to download new browsers/i;
+const MISSING_BROWSER = /Executable doesn't exist|Looks like Playwright .* was just installed or updated|Please run the following command to download new browsers/i;
+const LAUNCH_FAILED = /browserType\.launch/i;
+
+/** Tell a browser that is not installed apart from one that is installed but cannot start here. */
+export function browserProblem(message: string): 'missing' | 'launch-failed' | null {
+  if (MISSING_BROWSER.test(message)) return 'missing';
+  if (LAUNCH_FAILED.test(message)) return 'launch-failed';
+  return null;
+}
 
 export function isMissingBrowser(message: string): boolean {
-  return MISSING_BROWSER.test(message);
+  return browserProblem(message) === 'missing';
 }

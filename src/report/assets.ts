@@ -80,7 +80,8 @@ h3{font:600 11px/1 var(--mono);letter-spacing:.16em;text-transform:uppercase;col
 .source tr.patch td:last-child{text-decoration:line-through;text-decoration-color:rgba(179,38,30,.55)}
 .source tr.fail td{background:var(--red-soft)}
 .source tr.note td{background:var(--red);color:#fff;font-weight:700;white-space:normal}
-pre.diff{background:#fff;border:1px solid var(--ink);padding:12px 14px;margin:0;overflow:auto;line-height:1.6}
+.source tr.note .note-text{position:sticky;left:12px;max-width:calc((min(100vw,1160px) - 22px)/2 - 96px)}
+pre.diff{background:#fff;border:1px solid var(--ink);padding:12px 14px;margin:0;overflow:auto;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}
 pre.diff .del{color:var(--red);display:block;background:var(--red-soft)}
 pre.diff .add{color:var(--green);display:block;background:var(--green-soft)}
 pre.diff .hunk{color:var(--blue);display:block}
@@ -100,7 +101,7 @@ table.attempts td{border-bottom:1px solid var(--rule);padding:7px 8px;vertical-a
 pre.approve{background:var(--ink);color:var(--paper);padding:12px 14px;overflow:auto;border-radius:3px}
 footer{margin-top:60px;border-top:3px double var(--ink);padding-top:14px;font:12px/1.6 var(--mono);color:var(--muted)}
 @keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
-@media (max-width:900px){.exhibits,.grid2{grid-template-columns:1fr}.summary-strip{grid-template-columns:repeat(3,1fr)}.list li{grid-template-columns:1fr}}
+@media (max-width:900px){.source tr.note .note-text{max-width:calc(100vw - 150px)}.exhibits,.grid2{grid-template-columns:1fr}.summary-strip{grid-template-columns:repeat(3,1fr)}.list li{grid-template-columns:1fr}}
 @media print{.deck{display:none}body{background:#fff}}
 `;
 

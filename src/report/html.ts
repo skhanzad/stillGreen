@@ -108,7 +108,7 @@ function sourceTable(finding: Finding, source: string | undefined): string {
     const isPatch = number >= finding.line && number <= finding.endLine;
     const isFail = finding.failureLine === number;
     rows.push(`<tr class="${isPatch ? 'patch' : isFail ? 'fail' : ''}"><td class="n">${number}</td><td>${esc(lines[number - 1] ?? '')}</td></tr>`);
-    if (isFail && finding.failure) rows.push(`<tr class="note"><td class="n"></td><td>✖ without lines ${finding.line}–${finding.endLine}, both replays failed here: ${esc(finding.failure)}</td></tr>`);
+    if (isFail && finding.failure) rows.push(`<tr class="note"><td class="n"></td><td><div class="note-text">✖ without lines ${finding.line}–${finding.endLine}, both replays failed here: ${esc(finding.failure)}</div></td></tr>`);
   }
   return `<div class="source"><table>${rows.join('')}</table></div>`;
 }

@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { relative } from 'node:path';
 import { HIT_MARKER, NOOP_MARKER } from '../analysis/rewrite.ts';
-import { isMissingBrowser, type PlaywrightRun, type ReportedResult, type ReportedStep } from '../runner/playwright.ts';
+import { browserProblem, type PlaywrightRun, type ReportedResult, type ReportedStep } from '../runner/playwright.ts';
 import type { Attempt, AttemptFailure, Phase, TimelineEvent } from '../types.ts';
 import { clean, toPosix } from '../util/text.ts';
 
@@ -136,9 +136,13 @@ export function interpretRun(input: InterpretInput): Attempt {
     if (attachment.name === 'screenshot' && attachment.contentType === 'image/png') attempt.evidence.screenshot = relPath(attachment.path);
   }
   attempt.timeline = buildTimeline(result, expected.file);
-  if (attempt.failure && isMissingBrowser(attempt.failure.message)) {
+  const problem = attempt.failure ? browserProblem(attempt.failure.message) : null;
+  if (problem === 'missing') {
     attempt.status = 'infra_error';
-    attempt.infraError = 'browser-missing: Playwright could not launch the browser. Run "npx playwright install chromium" in the project.';
+    attempt.infraError = 'browser-missing: The Playwright browser is not installed. Run "npx playwright install chromium" in the project.';
+  } else if (problem === 'launch-failed') {
+    attempt.status = 'infra_error';
+    attempt.infraError = `browser-launch-failed: The browser is installed but exited while starting. Agent sandboxes commonly cause this (for example, Codex workspace-write on macOS blocks Chromium's Mach ports): approve running this one command outside the sandbox, or run it in a normal terminal. Log: ${attempt.evidence.log}`;
   }
   return attempt;
 }
