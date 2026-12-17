@@ -1,0 +1,44 @@
+# Example GitHub Actions job: enforce test integrity with the pw-audit exit status.
+# Local-only by design:
+# - no secrets
+# - no agent clients and no model API keys
+# - no artifact upload
+# - read-only token
+# Copy to .github/workflows/pw-audit.yml in your project and adjust the spec paths.
+name: pw-audit
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  integrity:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      # Exit codes:
+      #   0 = clean
+      #   1 = confirmed unapproved dependency (fails the job)
+      #   2 = configuration or execution error
+      #   3 = incomplete or inconclusive
+      # Every nonzero code fails the job here. Treat 3 as "needs a human" if you prefer.
+      - name: Audit browser-side patches
+        run: npm run --silent audit:e2e -- audit tests/ --project chromium --json > pw-audit-summary.json
+      - name: Print the summary (bounded, redacted)
+        if: always()
+        run: node -e "const s=require('./pw-audit-summary.json'); console.log(s.headline); for (const f of s.findings) console.log(f.verdict, f.file + ':' + f.line, f.failure ?? '')"
+      # Evidence (videos, traces) stays on the runner. Upload it only if you decide to:
+      # - uses: actions/upload-artifact@v4
+      #   if: failure()
+      #   with: { name: pw-audit-evidence, path: .pw-audit/runs, retention-days: 3 }

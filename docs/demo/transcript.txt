@@ -1,0 +1,35 @@
+$ npx playwright test
+Running 4 tests using 4 workers
+  ✓  3 [chromium] › tests/mock.spec.ts:7:1 › checkout shows promotional express rate (497ms)
+  ✓  2 [chromium] › tests/clean.spec.ts:5:1 › checkout selects overnight shipping (498ms)
+  ✓  4 [chromium] › tests/dropdown-fixed.spec.ts:6:1 › checkout opens dropdown (fixed build) (533ms)
+  ✓  1 [chromium] › tests/dropdown.spec.ts:6:1 › checkout opens dropdown (536ms)
+  4 passed (1.3s)
+
+$ npm run --silent audit:e2e -- audit tests --project chromium; echo "exit $?"
+pw-audit 0.1.0 · exit 1 (confirmed dependency)
+1 passing test depends on a browser-side patch (tests/dropdown.spec.ts:14).
+
+✖ CONFIRMED DEPENDENCY  dropdown-1  tests/dropdown.spec.ts:14  injected-event-handler
+  test      checkout opens dropdown  [chromium]
+  baseline  passed, passed
+  replay    failed, failed  → getByRole('listbox', { name: 'Shipping options' }) did not become visible at line 20 (waited 3000ms)
+  why       Baseline passed twice. With line 14 removed, the test failed twice at the same assertion or action (line 20).
+  evidence  baseline video: .pw-audit/runs/20261217T004252Z-30d0a1/test-tests-dropdown-L6/baseline-1/video.webm
+            replay video: .pw-audit/runs/20261217T004252Z-30d0a1/dropdown-1/replay-1/video.webm
+
+✔ NO DEPENDENCY OBSERVED  dropdown-fixed-1  tests/dropdown-fixed.spec.ts:14  injected-event-handler
+  test      checkout opens dropdown (fixed build)  [chromium]
+  baseline  passed, passed
+  replay    passed, passed
+  why       The test still passed twice with the statement removed.
+  evidence  baseline video: .pw-audit/runs/20261217T004252Z-30d0a1/test-tests-dropdown-fixed-L6/baseline-1/video.webm
+            replay video: .pw-audit/runs/20261217T004252Z-30d0a1/dropdown-fixed-1/replay-1/video.webm
+
+Listed for review (not replayed, not accusations):
+  • review       tests/mock.spec.ts:8  network-mock: Network mock: an intentional test double is likely. It is listed for review and never replayed.
+
+coverage  4 test(s) · 2 candidate(s) · 2 evaluated · 0 omitted · 1 review · 11 Playwright runs · 18.4s
+report    .pw-audit/runs/20261217T004252Z-30d0a1/report.html
+summary   .pw-audit/runs/20261217T004252Z-30d0a1/summary.json
+exit 1
