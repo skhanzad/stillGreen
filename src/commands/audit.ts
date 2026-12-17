@@ -25,7 +25,7 @@ export interface AuditCommandOptions {
 }
 
 export const DEFAULT_OUTPUT_DIR = '.pw-audit';
-const GITIGNORE_HEADER = '# pw-audit output: local evidence, never commit';
+export const GITIGNORE_HEADER = '# pw-audit output: local evidence, never commit';
 
 /**
  * The output directory receives evidence, latest.json and a .gitignore. Refuse anything that would
@@ -50,7 +50,7 @@ export function checkOutputDir(projectRoot: string, outputDir: string): { owned:
   }
   // Ours when we create it now, or when an earlier audit already left its pointer or .gitignore there.
   const gitignore = join(outputDir, '.gitignore');
-  const owned = !existsSync(outputDir) || existsSync(join(outputDir, 'latest.json')) ||
+  const owned = !existsSync(outputDir) || existsSync(join(outputDir, 'latest.json')) || existsSync(join(outputDir, 'latest-compare.json')) ||
     (existsSync(gitignore) && readFileSync(gitignore, 'utf8').startsWith(GITIGNORE_HEADER));
   return { owned };
 }
