@@ -1,0 +1,206 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/stillgreen/stillgreen/schema/audit-summary.schema.json",
+  "title": "pw-audit summary",
+  "description": "One versioned document per `pw-audit audit --json` run. Paths in `report`, `findings[].evidence` and attempt evidence are relative to `runDir`; `runDir` is relative to the project root.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "tool", "command", "runId", "complete", "exitCode", "status", "headline", "startedAt", "finishedAt", "elapsedMs", "runDir", "report", "versions", "selection", "settings", "coverage", "findings", "reviewItems", "omitted", "staleApprovals", "errors", "notices"],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "tool": {
+      "type": "object", "additionalProperties": false, "required": ["name", "version"],
+      "properties": { "name": { "type": "string" }, "version": { "type": "string" } }
+    },
+    "command": { "const": "audit" },
+    "runId": { "type": "string", "pattern": "^[0-9TZ]+-[0-9a-f]{6}$" },
+    "complete": { "type": "boolean" },
+    "exitCode": { "enum": [0, 1, 2, 3] },
+    "status": { "enum": ["clean", "confirmed_dependency", "incomplete", "error"] },
+    "headline": { "type": "string", "maxLength": 400 },
+    "startedAt": { "type": "string", "format": "date-time" },
+    "finishedAt": { "type": "string", "format": "date-time" },
+    "elapsedMs": { "type": "integer", "minimum": 0 },
+    "runDir": { "type": "string" },
+    "report": { "type": ["string", "null"] },
+    "versions": {
+      "type": "object", "additionalProperties": false, "required": ["pwAudit", "node", "playwright", "typescript", "os"],
+      "properties": {
+        "pwAudit": { "type": "string" }, "node": { "type": "string" }, "playwright": { "type": ["string", "null"] },
+        "typescript": { "type": "string" }, "os": { "type": "string" }
+      }
+    },
+    "selection": {
+      "type": "object", "additionalProperties": false, "required": ["files", "project", "grep", "tests"],
+      "properties": {
+        "files": { "type": "array", "items": { "type": "string" } },
+        "project": { "type": ["string", "null"] },
+        "grep": { "type": ["string", "null"] },
+        "tests": {
+          "type": "array", "maxItems": 100,
+          "items": {
+            "type": "object", "additionalProperties": false, "required": ["title", "file", "line"],
+            "properties": { "title": { "type": "string" }, "file": { "type": "string" }, "line": { "type": "integer", "minimum": 1 } }
+          }
+        }
+      }
+    },
+    "settings": {
+      "type": "object", "additionalProperties": false,
+      "required": ["runTimeoutMs", "budgetMs", "maxCandidates", "workers", "retries", "attemptsPerPhase"],
+      "properties": {
+        "runTimeoutMs": { "type": "integer", "minimum": 1 }, "budgetMs": { "type": "integer", "minimum": 1 },
+        "maxCandidates": { "type": "integer", "minimum": 0 }, "workers": { "const": 1 }, "retries": { "const": 0 },
+        "attemptsPerPhase": { "const": 2 }
+      }
+    },
+    "coverage": {
+      "type": "object", "additionalProperties": false,
+      "required": ["filesScanned", "testsSelected", "testsWithCandidates", "candidatesFound", "candidatesEvaluated", "candidatesOmitted", "confirmed", "approved", "noDependency", "inconclusive", "reviewItems", "unsupportedItems", "ignoredReadOnly", "runsExecuted"],
+      "properties": {
+        "filesScanned": { "$ref": "#/$defs/count" }, "testsSelected": { "$ref": "#/$defs/count" },
+        "testsWithCandidates": { "$ref": "#/$defs/count" }, "candidatesFound": { "$ref": "#/$defs/count" },
+        "candidatesEvaluated": { "$ref": "#/$defs/count" }, "candidatesOmitted": { "$ref": "#/$defs/count" },
+        "confirmed": { "$ref": "#/$defs/count" }, "approved": { "$ref": "#/$defs/count" },
+        "noDependency": { "$ref": "#/$defs/count" }, "inconclusive": { "$ref": "#/$defs/count" },
+        "reviewItems": { "$ref": "#/$defs/count" }, "unsupportedItems": { "$ref": "#/$defs/count" },
+        "ignoredReadOnly": { "$ref": "#/$defs/count" }, "runsExecuted": { "$ref": "#/$defs/count" }
+      }
+    },
+    "findings": { "type": "array", "maxItems": 100, "items": { "$ref": "#/$defs/finding" } },
+    "reviewItems": { "type": "array", "maxItems": 100, "items": { "$ref": "#/$defs/reviewItem" } },
+    "omitted": {
+      "type": "array", "maxItems": 100,
+      "items": {
+        "type": "object", "additionalProperties": false, "required": ["candidateId", "file", "line", "test", "reason"],
+        "properties": {
+          "candidateId": { "type": "string" }, "file": { "type": "string" }, "line": { "type": "integer", "minimum": 1 },
+          "test": { "type": "string" }, "reason": { "type": "string" }
+        }
+      }
+    },
+    "staleApprovals": {
+      "type": "array",
+      "items": {
+        "type": "object", "additionalProperties": false, "required": ["file", "test", "fingerprint", "reason"],
+        "properties": { "file": { "type": "string" }, "test": { "type": "string" }, "fingerprint": { "type": "string" }, "reason": { "type": "string" } }
+      }
+    },
+    "errors": {
+      "type": "array",
+      "items": {
+        "type": "object", "additionalProperties": false, "required": ["code", "message"],
+        "properties": { "code": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" }, "message": { "type": "string", "maxLength": 800 } }
+      }
+    },
+    "notices": { "type": "array", "items": { "type": "string", "maxLength": 400 } }
+  },
+  "$defs": {
+    "count": { "type": "integer", "minimum": 0 },
+    "location": {
+      "type": "object", "additionalProperties": false, "required": ["line", "column", "endLine", "endColumn"],
+      "properties": {
+        "line": { "type": "integer", "minimum": 1 }, "column": { "type": "integer", "minimum": 1 },
+        "endLine": { "type": "integer", "minimum": 1 }, "endColumn": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "attemptStatus": { "enum": ["passed", "failed", "timedOut", "skipped", "interrupted", "run_timeout", "infra_error", "unmatched"] },
+    "candidateKind": { "enum": ["injected-event-handler", "function-override", "dom-mutation", "state-mutation", "synthetic-event"] },
+    "relativePath": { "type": "string", "not": { "pattern": "^(/|[A-Za-z]:\\\\|\\.\\./)" } },
+    "attempt": {
+      "type": "object", "additionalProperties": false,
+      "required": ["phase", "attempt", "status", "durationMs", "exitCode", "executedCandidates", "reachedNoop", "failure", "infraError", "evidence", "timeline"],
+      "properties": {
+        "phase": { "enum": ["baseline", "instrumented", "replay"] },
+        "attempt": { "type": "integer", "minimum": 1 },
+        "status": { "$ref": "#/$defs/attemptStatus" },
+        "durationMs": { "type": "number", "minimum": 0 },
+        "exitCode": { "type": ["integer", "null"] },
+        "executedCandidates": { "type": "array", "items": { "type": "string" } },
+        "reachedNoop": { "type": ["boolean", "null"] },
+        "failure": {
+          "oneOf": [
+            { "type": "null" },
+            {
+              "type": "object", "additionalProperties": false, "required": ["message", "line", "column", "inTestFile"],
+              "properties": {
+                "message": { "type": "string", "maxLength": 800 }, "line": { "type": ["integer", "null"] },
+                "column": { "type": ["integer", "null"] }, "inTestFile": { "type": "boolean" }
+              }
+            }
+          ]
+        },
+        "infraError": { "type": ["string", "null"] },
+        "evidence": {
+          "type": "object", "additionalProperties": false, "required": ["dir", "log", "video", "trace", "screenshot"],
+          "properties": {
+            "dir": { "$ref": "#/$defs/relativePath" }, "log": { "$ref": "#/$defs/relativePath" },
+            "video": { "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/relativePath" }] },
+            "trace": { "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/relativePath" }] },
+            "screenshot": { "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/relativePath" }] }
+          }
+        },
+        "timeline": {
+          "type": "array", "maxItems": 60,
+          "items": {
+            "type": "object", "additionalProperties": false, "required": ["title", "category", "line", "atMs", "durationMs", "failed"],
+            "properties": {
+              "title": { "type": "string" }, "category": { "type": "string" }, "line": { "type": ["integer", "null"] },
+              "atMs": { "type": "number", "minimum": 0 }, "durationMs": { "type": "number", "minimum": 0 }, "failed": { "type": "boolean" }
+            }
+          }
+        }
+      }
+    },
+    "finding": {
+      "type": "object", "additionalProperties": false,
+      "required": ["id", "test", "titlePath", "project", "file", "line", "column", "endLine", "testLine", "kind", "statement", "fingerprint", "baseline", "replay", "failure", "failureLine", "verdict", "reason", "approved", "approval", "evidence", "patch", "attempts"],
+      "properties": {
+        "id": { "type": "string" },
+        "test": { "type": "string" },
+        "titlePath": { "type": "array", "items": { "type": "string" } },
+        "project": { "type": "string" },
+        "file": { "type": "string" },
+        "line": { "type": "integer", "minimum": 1 },
+        "column": { "type": "integer", "minimum": 1 },
+        "endLine": { "type": "integer", "minimum": 1 },
+        "testLine": { "type": "integer", "minimum": 1 },
+        "kind": { "$ref": "#/$defs/candidateKind" },
+        "statement": { "type": "string" },
+        "fingerprint": { "type": "string", "pattern": "^[0-9a-f]{16}$" },
+        "baseline": { "type": "array", "maxItems": 2, "items": { "$ref": "#/$defs/attemptStatus" } },
+        "replay": { "type": "array", "maxItems": 2, "items": { "$ref": "#/$defs/attemptStatus" } },
+        "failure": { "type": ["string", "null"] },
+        "failureLine": { "type": ["integer", "null"] },
+        "verdict": { "enum": ["confirmed_dependency", "no_dependency_observed", "inconclusive", "not_evaluated"] },
+        "reason": { "type": "string" },
+        "approved": { "type": "boolean" },
+        "approval": {
+          "oneOf": [
+            { "type": "null" },
+            { "type": "object", "additionalProperties": false, "required": ["reason"], "properties": { "reason": { "type": "string", "minLength": 1 } } }
+          ]
+        },
+        "evidence": { "type": "array", "items": { "$ref": "#/$defs/relativePath" } },
+        "patch": { "type": "string" },
+        "attempts": { "type": "array", "maxItems": 5, "items": { "$ref": "#/$defs/attempt" } }
+      }
+    },
+    "reviewItem": {
+      "type": "object", "additionalProperties": false, "required": ["id", "file", "kind", "category", "location", "snippet", "reason", "test", "testLine"],
+      "properties": {
+        "id": { "type": "string" },
+        "file": { "type": "string" },
+        "kind": {
+          "enum": ["network-mock", "init-script", "forced-action", "script-tag", "exposed-binding", "value-producing-evaluate", "non-awaited-evaluate", "ambiguous-evaluate", "hook-evaluate", "other-evaluate", "helper-indirection", "custom-fixture", "unrecognized-test"]
+        },
+        "category": { "enum": ["review", "unsupported"] },
+        "location": { "$ref": "#/$defs/location" },
+        "snippet": { "type": "string" },
+        "reason": { "type": "string" },
+        "test": { "type": ["string", "null"] },
+        "testLine": { "type": ["integer", "null"], "minimum": 1 }
+      }
+    }
+  }
+}

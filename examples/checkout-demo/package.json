@@ -1,0 +1,15 @@
+{
+  "name": "checkout-demo",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Example app for pw-audit: a checkout page whose dropdown only works because a test patches it.",
+  "scripts": {
+    "start": "node app/server.mjs",
+    "test:e2e": "playwright test",
+    "audit:e2e": "pw-audit"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.0",
+    "stillgreen": "file:../.."
+  }
+}
