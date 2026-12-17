@@ -252,6 +252,8 @@ export interface ObservedRequest {
   /** Where the response came from: the local service, or blocked by the experiment. */
   provenance: 'local-service' | 'blocked' | 'failed';
   contentType: string | null;
+  /** Why a request was blocked or failed (e.g. `redirect to http://127.0.0.1:9`). */
+  note: string | null;
 }
 
 export interface MockExperiment {

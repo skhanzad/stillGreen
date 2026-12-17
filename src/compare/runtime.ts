@@ -248,7 +248,7 @@ export const compareRuntime: RuntimeStage = async (context) => {
 
     // ---------------------------------------------------------------- optional mock replay
     if (options.replayMocks) {
-      await runMockExperiments(context, { configRel, install, project, stopped });
+      await runMockExperiments(context, { configRel, install, project, stopped, headPlan: plans.B });
     }
   } finally {
     for (const snap of byDigest.values()) {

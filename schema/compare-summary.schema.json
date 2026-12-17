@@ -1529,7 +1529,8 @@
         "origin",
         "status",
         "provenance",
-        "contentType"
+        "contentType",
+        "note"
       ],
       "properties": {
         "method": {
@@ -1555,6 +1556,12 @@
           ]
         },
         "contentType": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "note": {
           "type": [
             "string",
             "null"

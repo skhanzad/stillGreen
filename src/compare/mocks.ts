@@ -102,36 +102,40 @@ export function instrumentMock(source: string, route: RouteCall, id: string): st
 }
 
 export interface DisableOptions {
-  /** Explicit allowed origins (validated loopback origins). */
+  /** Explicit loopback origins the mocked request may reach (validated by parseMockOrigin). */
   origins: string[];
-  /** Also allow the runner's own dynamically assigned origin (PW_AUDIT_PORT). */
+  /** The mocked request may also reach the runner's own app (PW_AUDIT_PORT): `--mock-origin self`. */
   self: boolean;
 }
 
 /**
- * Replace the registration with a pass-through observer on the same URL pattern, on one line:
- * every matching request that would have been mocked now goes to the real (local) destination,
- * and its method, path, origin and status are logged. Requests to any origin outside the allow
- * list are aborted and logged. Line numbers are preserved.
+ * Replace the registration with an observer on the same URL pattern, on one line (line numbers
+ * are preserved). Only the mocked request is new traffic, so only it is let through, and only to
+ * an allowed origin: it is fetched by Playwright with redirects disabled, a redirect to any other
+ * origin is blocked, and the real response is served to the page and logged (method, path,
+ * origin, status, content type). Every other request and WebSocket may reach only the runner's
+ * app and the allowed origins; anything else is aborted and logged. The OS-level containment
+ * blocks everything that is not loopback regardless.
  */
 export function disableMock(source: string, route: RouteCall, id: string, options: DisableOptions): string {
   const statement = route.statement!;
   const eol = source.includes('\r\n') ? '\r\n' : '\n';
   const original = source.slice(statement.start, statement.end);
   const pattern = route.urlLiteral!.kind === 'string' ? JSON.stringify(route.urlLiteral!.value) : String(route.urlLiteral!.value);
-  const self = options.self
-    ? '[`http://127.0.0.1:${process.env.PW_AUDIT_PORT}`, `http://localhost:${process.env.PW_AUDIT_PORT}`]'
-    : '[]';
   const r = route.receiver;
+  const tag = JSON.stringify(`:${id}:`);
+  const blocked = JSON.stringify(MOCK_BLOCKED_MARKER);
+  const seen = JSON.stringify(MOCK_SEEN_MARKER);
   const code = [
     `{ console.log(${JSON.stringify(`${MOCK_NOOP_MARKER}:${id}`)});`,
-    `const __pwAllowed = ${JSON.stringify(options.origins)}.concat(${self});`,
-    'const __pwSeen = new WeakSet();',
-    `const __pwLog = (m, req, extra) => { try { const u = new URL(req.url()); console.log(m + ${JSON.stringify(`:${id}:`)} + JSON.stringify([req.method(), u.pathname, u.origin].concat(extra))); } catch {} };`,
-    `await ${r}.route('**/*', (route) => { const req = route.request(); let origin = ''; try { origin = new URL(req.url()).origin; } catch {} if (origin === 'null' || origin === '' || __pwAllowed.includes(origin)) return route.fallback(); __pwLog(${JSON.stringify(MOCK_BLOCKED_MARKER)}, req, [null, 'blocked']); return route.abort('blockedbyclient'); });`,
-    `await ${r}.route(${pattern}, (route) => { const req = route.request(); __pwSeen.add(req); return route.fallback(); });`,
-    `${r}.on('response', (res) => { const req = res.request(); if (!__pwSeen.has(req)) return; const loc = res.headers()['location'] || null; let target = null; try { target = loc ? new URL(loc, req.url()).origin : null; } catch {} if (target && !__pwAllowed.includes(target)) __pwLog(${JSON.stringify(MOCK_BLOCKED_MARKER)}, req, [res.status(), 'redirect:' + target]); __pwLog(${JSON.stringify(MOCK_SEEN_MARKER)}, req, [res.status(), (res.headers()['content-type'] || '').split(';')[0] || null]); });`,
-    `${r}.on('requestfailed', (req) => { if (__pwSeen.has(req)) __pwLog(${JSON.stringify(MOCK_SEEN_MARKER)}, req, [null, 'failed']); });`,
+    'const __pwRunner = [`http://127.0.0.1:${process.env.PW_AUDIT_PORT}`, `http://localhost:${process.env.PW_AUDIT_PORT}`];',
+    `const __pwAllowed = ${JSON.stringify(options.origins)}.concat(${options.self ? '__pwRunner' : '[]'});`,
+    'const __pwPass = __pwAllowed.concat(__pwRunner);',
+    'const __pwOrigin = (url, base) => { try { return new URL(url, base).origin; } catch { return \'\'; } };',
+    `const __pwLog = (m, method, url, extra) => { try { const u = new URL(url); console.log(m + ${tag} + JSON.stringify([method, u.pathname, u.origin].concat(extra))); } catch {} };`,
+    `await ${r}.route('**/*', (route) => { const req = route.request(); const o = __pwOrigin(req.url()); if (o === 'null' || o === '' || __pwPass.includes(o)) return route.fallback(); __pwLog(${blocked}, req.method(), req.url(), [null, 'blocked']); return route.abort('blockedbyclient'); });`,
+    `await ${r}.route(${pattern}, async (route) => { const req = route.request(); if (!__pwAllowed.includes(__pwOrigin(req.url()))) { __pwLog(${blocked}, req.method(), req.url(), [null, 'blocked']); return route.abort('blockedbyclient'); } let res; try { res = await route.fetch({ maxRedirects: 0 }); } catch { __pwLog(${seen}, req.method(), req.url(), [null, 'failed']); return route.abort('connectionfailed'); } const loc = res.headers()['location']; const target = loc ? __pwOrigin(loc, req.url()) : null; if (target && !__pwAllowed.includes(target)) { __pwLog(${blocked}, req.method(), req.url(), [res.status(), 'redirect:' + target]); return route.abort('blockedbyclient'); } __pwLog(${seen}, req.method(), req.url(), [res.status(), (res.headers()['content-type'] || '').split(';')[0] || null]); return route.fulfill({ response: res }); });`,
+    `if (typeof ${r}.routeWebSocket === 'function') await ${r}.routeWebSocket(() => true, (ws) => { const u = ws.url(); const o = __pwOrigin(u.replace(/^ws/, 'http')); if (__pwPass.includes(o)) return ws.connectToServer(); __pwLog(${blocked}, 'WEBSOCKET', u.replace(/^ws/, 'http'), [null, 'blocked']); return ws.close(); });`,
     `} /* pw-audit: mock ${id} disabled */`,
   ].join(' ');
   return source.slice(0, statement.start) + code + lineBreaks(original, eol) + source.slice(statement.end);

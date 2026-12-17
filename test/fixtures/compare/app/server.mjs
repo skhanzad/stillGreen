@@ -23,7 +23,7 @@ document.querySelector('#pay').addEventListener('click', async () => {
 createServer((req, res) => {
   if (req.url === '/health') return res.end('ok');
   if (req.url === '/api/payment' && req.method === 'POST') {
-    res.writeHead(PAYMENT.status, { 'content-type': 'application/json' });
+    res.writeHead(PAYMENT.status, { 'content-type': 'application/json', ...(PAYMENT.headers ?? {}) });
     return res.end(JSON.stringify(PAYMENT.body));
   }
   if (req.url === '/checkout') {
