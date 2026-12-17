@@ -16,7 +16,7 @@ export function esc(value: unknown): string {
 }
 
 /** Evidence paths are generated relative paths; refuse anything that could be a URL scheme. */
-function href(path: string): string {
+export function href(path: string): string {
   if (/^[a-z][a-z0-9+.-]*:/i.test(path) || path.startsWith('/') || path.includes('..')) return '#';
   return esc(path.split('/').map(encodeURIComponent).join('/'));
 }

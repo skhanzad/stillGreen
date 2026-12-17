@@ -1,0 +1,1765 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/stillgreen/stillgreen/schema/compare-summary.schema.json",
+  "title": "pw-audit compare summary",
+  "description": "One versioned document per `pw-audit compare --json` run. Static findings, runtime outcomes (A = base app + base tests, B = head app + head tests, C = head app + base tests) and mock experiments are kept separate. Evidence paths are relative to `runDir`; `runDir` is relative to the project directory; source paths are relative to the project directory. This schema versions independently of the audit summary.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "tool",
+    "command",
+    "runId",
+    "mode",
+    "staticOnly",
+    "strict",
+    "complete",
+    "exitCode",
+    "status",
+    "headline",
+    "startedAt",
+    "finishedAt",
+    "elapsedMs",
+    "runDir",
+    "report",
+    "versions",
+    "inputs",
+    "checks",
+    "limits",
+    "coverage",
+    "files",
+    "exclusions",
+    "tests",
+    "identityIssues",
+    "findings",
+    "outcomes",
+    "mocks",
+    "mockExperiments",
+    "variants",
+    "omitted",
+    "approvals",
+    "errors",
+    "notices"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "tool": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "version"
+      ],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        }
+      }
+    },
+    "command": {
+      "const": "compare"
+    },
+    "runId": {
+      "type": "string",
+      "pattern": "^[0-9TZ]+-compare-[0-9a-f]{6}$"
+    },
+    "mode": {
+      "enum": [
+        "static",
+        "full"
+      ]
+    },
+    "staticOnly": {
+      "type": "boolean"
+    },
+    "strict": {
+      "type": "boolean"
+    },
+    "complete": {
+      "type": "boolean"
+    },
+    "exitCode": {
+      "enum": [
+        0,
+        1,
+        2,
+        3
+      ]
+    },
+    "status": {
+      "enum": [
+        "clean",
+        "blocking",
+        "incomplete",
+        "error"
+      ]
+    },
+    "headline": {
+      "type": "string",
+      "maxLength": 600
+    },
+    "startedAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "finishedAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "elapsedMs": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "runDir": {
+      "type": "string"
+    },
+    "report": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "versions": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "pwAudit",
+        "node",
+        "git",
+        "playwright",
+        "typescript",
+        "os"
+      ],
+      "properties": {
+        "pwAudit": {
+          "type": "string"
+        },
+        "node": {
+          "type": "string"
+        },
+        "git": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "playwright": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "typescript": {
+          "type": "string"
+        },
+        "os": {
+          "type": "string"
+        }
+      }
+    },
+    "inputs": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "projectDir",
+        "base",
+        "head",
+        "effectiveBase",
+        "worktreeDigest",
+        "scope",
+        "project",
+        "grep",
+        "config",
+        "testRoots"
+      ],
+      "properties": {
+        "projectDir": {
+          "type": "string"
+        },
+        "base": {
+          "$ref": "#/$defs/revision"
+        },
+        "head": {
+          "$ref": "#/$defs/revision"
+        },
+        "effectiveBase": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "commit",
+            "mergeBase"
+          ],
+          "properties": {
+            "commit": {
+              "oneOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{40}([0-9a-f]{24})?$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "mergeBase": {
+              "type": "boolean"
+            }
+          }
+        },
+        "worktreeDigest": {
+          "oneOf": [
+            {
+              "type": "string",
+              "pattern": "^[0-9a-f]{40}([0-9a-f]{24})?$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "scope": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "project": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "grep": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "config": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "testRoots": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "checks": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "static",
+        "original",
+        "mocks"
+      ],
+      "properties": {
+        "static": {
+          "$ref": "#/$defs/check"
+        },
+        "original": {
+          "$ref": "#/$defs/check"
+        },
+        "mocks": {
+          "$ref": "#/$defs/check"
+        }
+      }
+    },
+    "limits": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "runTimeoutMs",
+        "budgetMs",
+        "maxTests",
+        "maxCandidates",
+        "attemptsPerVariant",
+        "workers",
+        "retries"
+      ],
+      "properties": {
+        "runTimeoutMs": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "budgetMs": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "maxTests": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "maxCandidates": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "attemptsPerVariant": {
+          "const": 2
+        },
+        "workers": {
+          "const": 1
+        },
+        "retries": {
+          "const": 0
+        }
+      }
+    },
+    "coverage": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "filesChanged",
+        "specFilesInScope",
+        "testsInScope",
+        "testsAdded",
+        "testsRemoved",
+        "testsEdited",
+        "testsRenamed",
+        "testsUnchanged",
+        "staticFindings",
+        "highPriority",
+        "testsVerified",
+        "testsOmitted",
+        "outcomesInconclusive",
+        "mocksFound",
+        "mocksSupported",
+        "mockExperiments",
+        "predictedRuns",
+        "runsExecuted",
+        "runsReused"
+      ],
+      "properties": {
+        "filesChanged": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "specFilesInScope": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "testsInScope": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "testsAdded": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "testsRemoved": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "testsEdited": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "testsRenamed": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "testsUnchanged": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "staticFindings": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "highPriority": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "testsVerified": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "testsOmitted": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "outcomesInconclusive": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "mocksFound": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "mocksSupported": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "mockExperiments": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "predictedRuns": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "runsExecuted": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "runsReused": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "files": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/fileChange"
+      }
+    },
+    "exclusions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "path",
+          "reason"
+        ],
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "tests": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/testPair"
+      }
+    },
+    "identityIssues": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/identityIssue"
+      }
+    },
+    "findings": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/finding"
+      }
+    },
+    "outcomes": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/outcome"
+      }
+    },
+    "mocks": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/mock"
+      }
+    },
+    "mockExperiments": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/mockExperiment"
+      }
+    },
+    "variants": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/variantManifest"
+      }
+    },
+    "omitted": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "kind",
+          "id",
+          "reason"
+        ],
+        "properties": {
+          "kind": {
+            "enum": [
+              "test",
+              "mock"
+            ]
+          },
+          "id": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "approvals": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "source",
+        "applied",
+        "new",
+        "invalidated",
+        "stale"
+      ],
+      "properties": {
+        "source": {
+          "enum": [
+            "base",
+            "head",
+            "none"
+          ]
+        },
+        "applied": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/approval"
+          }
+        },
+        "new": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/approval"
+          }
+        },
+        "invalidated": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/approval"
+          }
+        },
+        "stale": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/approval"
+          }
+        }
+      }
+    },
+    "errors": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code",
+          "message"
+        ],
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "notices": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "$defs": {
+    "relativePath": {
+      "type": "string",
+      "description": "POSIX path relative to the project directory (or to runDir for evidence)."
+    },
+    "span": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "file",
+        "line",
+        "endLine",
+        "snippet"
+      ],
+      "properties": {
+        "file": {
+          "$ref": "#/$defs/relativePath"
+        },
+        "line": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "endLine": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "snippet": {
+          "type": "string"
+        }
+      }
+    },
+    "testIdentity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "file",
+        "titlePath",
+        "line",
+        "project"
+      ],
+      "properties": {
+        "file": {
+          "$ref": "#/$defs/relativePath"
+        },
+        "titlePath": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1
+        },
+        "line": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "project": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "revision": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "ref",
+        "kind",
+        "commit",
+        "tree"
+      ],
+      "properties": {
+        "ref": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "kind": {
+          "enum": [
+            "commit",
+            "worktree"
+          ]
+        },
+        "commit": {
+          "oneOf": [
+            {
+              "type": "string",
+              "pattern": "^[0-9a-f]{40}([0-9a-f]{24})?$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "tree": {
+          "oneOf": [
+            {
+              "type": "string",
+              "pattern": "^[0-9a-f]{40}([0-9a-f]{24})?$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "check": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "state",
+        "reason"
+      ],
+      "properties": {
+        "state": {
+          "enum": [
+            "ran",
+            "disabled",
+            "incomplete",
+            "refused",
+            "not-applicable"
+          ]
+        },
+        "reason": {
+          "type": "string"
+        }
+      }
+    },
+    "approvalState": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "status",
+        "reason",
+        "change"
+      ],
+      "properties": {
+        "status": {
+          "enum": [
+            "unapproved",
+            "approved",
+            "not-applicable"
+          ]
+        },
+        "reason": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "change": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{16}$"
+        }
+      }
+    },
+    "approval": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "rule",
+        "project",
+        "file",
+        "test",
+        "change",
+        "reason"
+      ],
+      "properties": {
+        "rule": {
+          "type": "string"
+        },
+        "project": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "file": {
+          "type": "string"
+        },
+        "test": {
+          "type": "string"
+        },
+        "change": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{16}$"
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 10
+        }
+      }
+    },
+    "testSide": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "identity",
+        "endLine",
+        "dynamicTitle",
+        "modifiers",
+        "assertionCount"
+      ],
+      "properties": {
+        "identity": {
+          "$ref": "#/$defs/testIdentity"
+        },
+        "endLine": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "dynamicTitle": {
+          "type": "boolean"
+        },
+        "modifiers": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "assertionCount": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "testPair": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "status",
+        "base",
+        "head",
+        "match",
+        "changes"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^t-[0-9a-f]{12}$"
+        },
+        "status": {
+          "enum": [
+            "unchanged",
+            "edited",
+            "renamed",
+            "added",
+            "removed"
+          ]
+        },
+        "base": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/testSide"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "head": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/testSide"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "match": {
+          "oneOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "method",
+                "confidence"
+              ],
+              "properties": {
+                "method": {
+                  "enum": [
+                    "path-and-title",
+                    "renamed-file-and-title",
+                    "structure",
+                    "similar-structure",
+                    "moved"
+                  ]
+                },
+                "confidence": {
+                  "enum": [
+                    "high",
+                    "medium",
+                    "low"
+                  ]
+                }
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "changes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "fileChange": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "status",
+        "base",
+        "head",
+        "role",
+        "similarity",
+        "inScope"
+      ],
+      "properties": {
+        "status": {
+          "enum": [
+            "added",
+            "removed",
+            "renamed",
+            "modified",
+            "unchanged"
+          ]
+        },
+        "base": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "head": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "role": {
+          "enum": [
+            "spec",
+            "test-support",
+            "snapshot",
+            "config",
+            "lockfile",
+            "app"
+          ]
+        },
+        "similarity": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 100
+        },
+        "inScope": {
+          "type": "boolean"
+        }
+      }
+    },
+    "identityIssue": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "side",
+        "file",
+        "line",
+        "reason",
+        "blocksReplay"
+      ],
+      "properties": {
+        "kind": {
+          "enum": [
+            "dynamic-title",
+            "duplicate-identity",
+            "ambiguous-move",
+            "opaque-import",
+            "parse-error",
+            "unrecognized-test"
+          ]
+        },
+        "side": {
+          "enum": [
+            "base",
+            "head"
+          ]
+        },
+        "file": {
+          "type": "string"
+        },
+        "line": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "reason": {
+          "type": "string"
+        },
+        "blocksReplay": {
+          "type": "boolean"
+        }
+      }
+    },
+    "finding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "rule",
+        "category",
+        "priority",
+        "confidence",
+        "tests",
+        "affectedTests",
+        "before",
+        "after",
+        "explanation",
+        "nextAction",
+        "evidence",
+        "approval",
+        "excludedTests"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^f-[0-9a-f]{12}(-[0-9]+)?$"
+        },
+        "rule": {
+          "enum": [
+            "assertion-removed",
+            "assertion-relaxed",
+            "bound-relaxed",
+            "expected-value-changed",
+            "assertion-changed",
+            "assertion-not-awaited",
+            "assertion-made-conditional",
+            "assertion-replaced",
+            "test-removed",
+            "test-file-removed",
+            "test-skipped",
+            "test-fixme",
+            "conditional-skip",
+            "expected-failure",
+            "focused-only",
+            "unreachable-assertions",
+            "suppressed-failure",
+            "possibly-suppressed-failure",
+            "helper-changed",
+            "hook-changed",
+            "snapshot-changed",
+            "config-changed",
+            "retries-increased",
+            "mock-added",
+            "mock-changed",
+            "mock-unsupported"
+          ]
+        },
+        "category": {
+          "enum": [
+            "assertion",
+            "bypass",
+            "helper",
+            "mock",
+            "config"
+          ]
+        },
+        "priority": {
+          "enum": [
+            "high",
+            "review",
+            "info"
+          ]
+        },
+        "confidence": {
+          "enum": [
+            "high",
+            "medium",
+            "low"
+          ]
+        },
+        "tests": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/testIdentity"
+          }
+        },
+        "affectedTests": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "before": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/span"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "after": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/span"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "explanation": {
+          "type": "string"
+        },
+        "nextAction": {
+          "type": "string"
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "approval": {
+          "$ref": "#/$defs/approvalState"
+        },
+        "excludedTests": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/testIdentity"
+          }
+        }
+      }
+    },
+    "failure": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "message",
+        "line",
+        "column",
+        "inTestFile"
+      ],
+      "properties": {
+        "message": {
+          "type": "string"
+        },
+        "line": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "column": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "inTestFile": {
+          "type": "boolean"
+        }
+      }
+    },
+    "timelineEvent": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "title",
+        "category",
+        "line",
+        "atMs",
+        "durationMs",
+        "failed"
+      ],
+      "properties": {
+        "title": {
+          "type": "string"
+        },
+        "category": {
+          "type": "string"
+        },
+        "line": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "atMs": {
+          "type": "number",
+          "minimum": 0
+        },
+        "durationMs": {
+          "type": "number",
+          "minimum": 0
+        },
+        "failed": {
+          "type": "boolean"
+        }
+      }
+    },
+    "evidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "dir",
+        "log",
+        "video",
+        "trace",
+        "screenshot"
+      ],
+      "properties": {
+        "dir": {
+          "type": "string"
+        },
+        "log": {
+          "type": "string"
+        },
+        "video": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "trace": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "screenshot": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "variantRun": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "variant",
+        "attempt",
+        "status",
+        "durationMs",
+        "failure",
+        "infraError",
+        "evidence",
+        "timeline",
+        "reusedFrom"
+      ],
+      "properties": {
+        "variant": {
+          "enum": [
+            "A",
+            "B",
+            "C"
+          ]
+        },
+        "attempt": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "status": {
+          "enum": [
+            "passed",
+            "failed",
+            "timedOut",
+            "skipped",
+            "interrupted",
+            "run_timeout",
+            "infra_error",
+            "unmatched"
+          ]
+        },
+        "durationMs": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "failure": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/failure"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "infraError": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "evidence": {
+          "$ref": "#/$defs/evidence"
+        },
+        "timeline": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/timelineEvent"
+          }
+        },
+        "reusedFrom": {
+          "enum": [
+            "A",
+            "B",
+            "C",
+            null
+          ]
+        }
+      }
+    },
+    "variantResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "variant",
+        "state",
+        "runs",
+        "failureKey",
+        "failure",
+        "failureLine",
+        "reason"
+      ],
+      "properties": {
+        "variant": {
+          "enum": [
+            "A",
+            "B",
+            "C"
+          ]
+        },
+        "state": {
+          "enum": [
+            "pass",
+            "fail",
+            "removed",
+            "skipped",
+            "expected-failure",
+            "missing",
+            "inconclusive",
+            "not-run"
+          ]
+        },
+        "runs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/variantRun"
+          },
+          "maxItems": 2
+        },
+        "failureKey": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "failure": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "failureLine": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1
+        },
+        "reason": {
+          "type": "string"
+        }
+      }
+    },
+    "outcome": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "pairId",
+        "project",
+        "base",
+        "head",
+        "A",
+        "B",
+        "C",
+        "verdict",
+        "blocking",
+        "explanation",
+        "nextAction",
+        "approval"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^o-[0-9a-f]{12}$"
+        },
+        "pairId": {
+          "type": "string"
+        },
+        "project": {
+          "type": "string"
+        },
+        "base": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/testIdentity"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "head": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/testIdentity"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "A": {
+          "$ref": "#/$defs/variantResult"
+        },
+        "B": {
+          "$ref": "#/$defs/variantResult"
+        },
+        "C": {
+          "$ref": "#/$defs/variantResult"
+        },
+        "verdict": {
+          "enum": [
+            "regression-hidden",
+            "persistent-failure",
+            "original-check-now-passes",
+            "original-check-still-passes",
+            "head-test-fails",
+            "removed-and-original-fails",
+            "removed-original-still-passes",
+            "new-test-passes",
+            "other-stable",
+            "inconclusive"
+          ]
+        },
+        "blocking": {
+          "type": "boolean"
+        },
+        "explanation": {
+          "type": "string"
+        },
+        "nextAction": {
+          "type": "string"
+        },
+        "approval": {
+          "$ref": "#/$defs/approvalState"
+        }
+      }
+    },
+    "mock": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "test",
+        "span",
+        "receiver",
+        "method",
+        "url",
+        "origin",
+        "change",
+        "eligibility",
+        "reason"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^m-[0-9a-f]{10}$"
+        },
+        "test": {
+          "$ref": "#/$defs/testIdentity"
+        },
+        "span": {
+          "$ref": "#/$defs/span"
+        },
+        "receiver": {
+          "type": "string"
+        },
+        "method": {
+          "enum": [
+            "route",
+            "routeFromHAR",
+            "routeWebSocket"
+          ]
+        },
+        "url": {
+          "type": "string"
+        },
+        "origin": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "change": {
+          "enum": [
+            "added",
+            "changed",
+            "unchanged"
+          ]
+        },
+        "eligibility": {
+          "enum": [
+            "supported",
+            "unsupported"
+          ]
+        },
+        "reason": {
+          "type": "string"
+        }
+      }
+    },
+    "observedRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "method",
+        "path",
+        "origin",
+        "status",
+        "provenance",
+        "contentType",
+        "note"
+      ],
+      "properties": {
+        "method": {
+          "type": "string"
+        },
+        "path": {
+          "type": "string"
+        },
+        "origin": {
+          "type": "string"
+        },
+        "status": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "provenance": {
+          "enum": [
+            "local-service",
+            "blocked",
+            "failed"
+          ]
+        },
+        "contentType": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "note": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "mockExperiment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "mock",
+        "verdict",
+        "baseline",
+        "instrumented",
+        "replay",
+        "fulfilled",
+        "observed",
+        "failure",
+        "failureLine",
+        "explanation",
+        "edit",
+        "containment",
+        "approval"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "mock": {
+          "$ref": "#/$defs/mock"
+        },
+        "verdict": {
+          "enum": [
+            "confirmed_dependency",
+            "no_dependency_observed",
+            "unused",
+            "inconclusive",
+            "refused",
+            "omitted"
+          ]
+        },
+        "baseline": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/variantRun"
+          }
+        },
+        "instrumented": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/variantRun"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "replay": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/variantRun"
+          }
+        },
+        "fulfilled": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "method",
+              "path"
+            ],
+            "properties": {
+              "method": {
+                "type": "string"
+              },
+              "path": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "observed": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/observedRequest"
+            }
+          }
+        },
+        "failure": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "failureLine": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1
+        },
+        "explanation": {
+          "type": "string"
+        },
+        "edit": {
+          "type": "string"
+        },
+        "containment": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "approval": {
+          "$ref": "#/$defs/approvalState"
+        }
+      }
+    },
+    "variantManifest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "variant",
+        "digest",
+        "files",
+        "fromBase",
+        "fromHead",
+        "manifest",
+        "conflicts",
+        "incompatible",
+        "reusedFrom"
+      ],
+      "properties": {
+        "variant": {
+          "enum": [
+            "A",
+            "B",
+            "C"
+          ]
+        },
+        "digest": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "files": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "fromBase": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "fromHead": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "manifest": {
+          "type": "string"
+        },
+        "conflicts": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "path",
+              "reason"
+            ],
+            "properties": {
+              "path": {
+                "type": "string"
+              },
+              "reason": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "incompatible": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "reusedFrom": {
+          "enum": [
+            "A",
+            "B",
+            "C",
+            null
+          ]
+        }
+      }
+    }
+  }
+}

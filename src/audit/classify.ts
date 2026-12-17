@@ -53,7 +53,7 @@ function baselineProblem(attempts: Attempt[], expectedStatus: string): string | 
 
 const UNUSABLE: AttemptStatus[] = ['infra_error', 'run_timeout', 'unmatched', 'interrupted', 'skipped'];
 /** Failures that say the environment broke, not that the app misbehaved. Never evidence of a dependency. */
-const INFRA_FAILURE = /net::ERR_|ECONNREFUSED|ECONNRESET|ETIMEDOUT|EADDRINUSE|has been closed|Target closed|Browser closed|Protocol error|crashed/i;
+export const INFRA_FAILURE = /net::ERR_|ECONNREFUSED|ECONNRESET|ETIMEDOUT|EADDRINUSE|has been closed|Target closed|Browser closed|Protocol error|crashed/i;
 
 export function classify(input: ClassifyInput): Classification {
   const { candidate, replay } = input;

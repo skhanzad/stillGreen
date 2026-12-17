@@ -51,6 +51,20 @@ Paste the shared prompt, which is identical for Codex:
 
 Claude Code asks for permission before it runs `npm run --silent audit:e2e -- audit …`. Approve it, or decline and run it yourself. If you pre-approve the command in `.claude/settings.json`, that is your choice; pw-audit never edits settings. Expect exit code **1** for the demo, with the finding at `tests/dropdown.spec.ts:14`, the failure at line 20, and two `.webm` paths.
 
+## 5. Check a change before and after (`pw-audit compare`)
+
+The same session can check a branch or pull request against its base. Fetch the base yourself first; pw-audit never fetches, checks out or stashes. Paste:
+
+> Compare tests/ against origin/main with the local auditor, the way a pull request would be compared. Explain each finding and the A/B/C runs behind it. Do not edit the application, the tests or the approvals file.
+
+Claude asks before it runs something like `npm run --silent audit:e2e -- compare tests/ --base origin/main --merge-base --project chromium --json`. The shared instructions tell it to:
+
+- describe what changed and what each run showed, never who made the change or why;
+- leave tests, helpers, snapshots and `pw-audit.approvals.json` as they are. If a change is intentional, the report prints an approval entry for **you** to review and commit on the base branch;
+- report refused, omitted or inconclusive work as unfinished, never as clean.
+
+Mock replay (`--replay-mocks --mock-origin self`) runs inside an OS sandbox that only allows loopback. It worked from a Claude Code session on macOS during development; if containment cannot be set up, the experiment is refused with the reason and the exit code is 3.
+
 ## Non-interactive check (`claude -p`)
 
 `-p` mode cannot show permission prompts. Pre-approve only the audit command (and the `echo` that prints its exit code). Nothing else:

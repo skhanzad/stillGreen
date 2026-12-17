@@ -1,4 +1,5 @@
 import { test } from 'node:test';
+import { createHash } from 'node:crypto';
 import assert from 'node:assert/strict';
 import { readFileSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -80,6 +81,24 @@ test('init keeps Claude reading AGENTS.md when only AGENTS.md exists', async () 
   const claude = readFileSync(join(dir, 'CLAUDE.md'), 'utf8');
   assert.ok(claude.startsWith('@AGENTS.md\n'));
   assert.equal(block(claude), 1);
+});
+
+test('init replaces an unedited block from an older version and keeps the text around it', async () => {
+  const dir = tempDir();
+  const old = '## pw-audit (an older version of the instructions)\n\nRun the audit.';
+  const hash = createHash('sha256').update(old).digest('hex').slice(0, 12);
+  const path = join(dir, 'AGENTS.md');
+  writeFileSync(path, `# Mine\n\n<!-- pw-audit:begin sha256=${hash} -->\n${old}\n<!-- pw-audit:end -->\n\nAfter the block.\n`);
+  const result = await runCli(dir, ['init', '--agent', 'codex', '--write']);
+  assert.equal(result.code, 0, result.stdout + result.stderr);
+  const updated = readFileSync(path, 'utf8');
+  assert.equal(block(updated), 1);
+  assert.ok(updated.startsWith('# Mine\n\n<!-- pw-audit:begin sha256='));
+  assert.ok(updated.endsWith('<!-- pw-audit:end -->\n\nAfter the block.\n'));
+  assert.doesNotMatch(updated, /an older version/);
+  assert.match(updated, /pw-audit compare/, 'the current block, with the compare guidance');
+  assert.equal((await runCli(dir, ['init', '--agent', 'codex', '--write'])).code, 0);
+  assert.equal(readFileSync(path, 'utf8'), updated, 'running it again changes nothing');
 });
 
 test('init refuses symlink targets and hand-edited blocks', async () => {

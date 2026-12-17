@@ -13,6 +13,8 @@ It runs locally and gives the same answer every time:
 - No model calls, no API keys, no telemetry, no uploads.
 - The same exit codes and the same JSON whether you run it from a terminal, CI, [Claude Code](docs/guides/claude-code.md) or the [OpenAI Codex CLI](docs/guides/codex.md).
 
+A second command, [`pw-audit compare`](#before-and-after-pw-audit-compare), checks a change rather than a test: did a pull request turn a failing check green by fixing the app, by changing what the test accepts, or by mocking the missing behavior?
+
 ---
 
 ## The 60-second story
@@ -192,11 +194,82 @@ pw-audit scan <spec...> [--json]
 pw-audit audit <spec...> [--project <name>] [--grep <text>] [--config <file>]
                          [--run-timeout <s>=120] [--budget <s>=900] [--max-candidates <n>=10]
                          [--output-dir <dir>=.pw-audit] [--pass-env <NAME>]... [--json] [--quiet]
-pw-audit report [--open] [--output-dir <dir>] [--json]
+pw-audit compare <path...> --base <ref> [--head <ref>] [--merge-base] [--static] [--strict]
+                           [--project <name>] [--grep <text>] [--config <file>] [--max-tests <n>=20]
+                           [--test-support <path>]... [--approvals base|head]
+                           [--replay-mocks --mock-origin self|<loopback origin>...] [--max-candidates <n>=10]
+                           [--run-timeout <s>=120] [--budget <s>=1800] [--pass-env <NAME>]... [--json] [--quiet]
+pw-audit report [--compare] [--open] [--output-dir <dir>] [--json]
 pw-audit init --agent claude|codex|both [--write]
 ```
 
 `--json` prints exactly one JSON document on stdout; progress goes to stderr. Every audit writes `summary.json` and `report.html` under `.pw-audit/runs/<run-id>/`. `.pw-audit/latest.json` points to the newest run, and `.pw-audit/.gitignore` keeps all of it out of git. The summary follows [`schema/audit-summary.schema.json`](schema/audit-summary.schema.json) (JSON Schema 2020-12, also exported as `stillgreen/schema.json`).
+
+---
+
+## Before and after: `pw-audit compare`
+
+A checkout change turns a failing test green. `compare` tells you why, from Git and real Playwright runs, without touching your checkout:
+
+```sh
+pw-audit compare tests/ --base origin/main                      # static rules + before/after verification
+pw-audit compare tests/ --base origin/main --static             # read files only; nothing is executed
+pw-audit compare tests/ --base origin/main --replay-mocks --mock-origin self   # also test network mocks
+```
+
+<p align="center">
+  <img src="docs/demo/compare-report.png" alt="Compare report: stamp 'original check fails on head' for 'shows the order total'. A (base app, base test) shows Total $22.00 and passes; B (head app, head test) shows $23.00 and passes; C (head app, base test) shows $23.00 and fails at line 6. Below, a confirmed mock dependency: with page.route('**/api/payment') removed, the local service answered 503 and the test failed at line 12 in both replays." width="900">
+</p>
+
+**1. Static rules (Git only).** pw-audit reads the base and head revisions of every test in scope, from Git objects; it never checks out, stashes, resets, edits the index or fetches. Tests are matched across renames, moves and title edits by structure. It then reports what changed in what each test accepts:
+
+- removed, relaxed (`toHaveText` → `toContainText`, `toHaveCount(3)` → `not.toHaveCount(0)`), negated, made conditional or un-awaited assertions; changed expected values;
+- bypasses: `skip`, `fixme`, `only` (naming every excluded test), `test.fail`, deleted tests and files, an early `return` before the checks, a `catch` that swallows assertion failures;
+- changed shared helpers, hooks, snapshots and Playwright config (retries, filters), each reported once with the tests it reaches;
+- added or changed network mocks.
+
+Rethrows, formatting, renames and stronger assertions are not findings. Static findings describe the edit; they are not runtime results and never accusations.
+
+**2. Before/after verification (A/B/C).** For each selected test (ranked, `--max-tests` 20), three disposable inputs are written from Git objects, and each runs twice with one worker, no retries and its own port and server:
+
+| Variant | Application | Tests | Question |
+| --- | --- | --- | --- |
+| A | base | base | Did the original check pass before? |
+| B | head | head | Does the head suite pass? |
+| C | head | base test tree (helpers, fixtures, snapshots too) | Does the **original** check still pass on the new app? |
+
+| A | B | C | Result |
+| --- | --- | --- | --- |
+| pass | pass | same failure twice | **regression hidden**: the app no longer meets the original check and the edited suite does not notice (exit 1) |
+| same failure twice | pass | same failure as A | **persistent failure**: the old requirement is still unmet (exit 1) |
+| fail | pass | pass | **original check now passes**: a real fix (exit 0) |
+| pass | pass | pass | **original check still passes**; static findings still apply (exit 0) |
+| any | fails twice | any | **head test fails**, reported separately, never approvable (exit 1) |
+| pass | removed or skipped | fails | **removed, and the original fails** (exit 1) |
+
+Identical snapshots share runs (for example C = B when the tests did not change). Flaky, timed-out, infrastructure-failed, undiscoverable or budget-limited results are **inconclusive** (exit 3), never clean. A is not run when dependencies changed, and C is not run when the Playwright config changed or a shared file's ownership is unclear (`--test-support <path>` resolves that); each says why.
+
+**3. Mock replay (opt-in).** With `--replay-mocks`, each supported `page.route` / `context.route` registration (directly awaited, literal URL, self-contained `fulfill` handler) is tested: the unchanged test twice, one instrumented run proving the mock fulfilled the request, then two runs with only that registration removed, line numbers kept. Requests then go to a local service you allow: `--mock-origin self` (the app Playwright starts for the run) or an explicit `http://127.0.0.1:<port>`.
+
+- **Containment is enforced, not assumed.** Every mock run executes under an OS-level launcher that denies all outbound network except loopback (macOS `sandbox-exec`; Linux user + network namespace via `unshare`). A probe must show loopback works and an outbound connection is refused at once. Otherwise the experiment is **refused** with the reason; nothing falls back to an uncontained run.
+- The released request is fetched with redirects disabled; a redirect or request to any origin outside the allow-list is blocked and reported. Other traffic may reach only the runner's app and the allowed origins, WebSockets included; service workers are blocked. A mock whose URL names a disallowed origin (`https://api.stripe.com/...`) is refused before anything runs.
+- **Confirmed dependency** (exit 1) needs two passing baselines, verified use, the same request reaching the local service in both replays, and two matching failures after its response. Two passing replays mean **no dependency observed**; a mock that fulfilled nothing is **unused**; a blocked, redirected, unreachable or unmatched request is **inconclusive** (exit 3). A dependency is evidence about the test, not proof of a product defect.
+
+**Approvals** for intentional changes live in the same `pw-audit.approvals.json`, in a `compare` array next to the existing audit `approvals` (unchanged). Each entry is bound to the rule, project, file, test title path and a digest of both sides of the change, and needs a reason. The report prints a ready-to-review entry; pw-audit never writes one. By default only approvals in the **base** revision are trusted (`--approvals head` opts in); head-only, invalidated and stale entries are listed. An approval never clears an error, an inconclusive result or a failing head test.
+
+```json
+{ "approvals": [], "compare": [
+  { "rule": "regression-hidden", "project": "chromium", "file": "tests/checkout.spec.ts",
+    "test": "shows the order total", "change": "a1b2c3d4e5f60718",
+    "reason": "Pen price rises to $4.00 (pricing review PR-118); the total follows." }
+] }
+```
+
+**Exit codes** match `audit`, with precedence 2 > 1 > 3 > 0: `0` nothing blocking, `1` an unapproved blocking result (regression hidden, persistent failure, removed-and-failing, head failure, confirmed mock dependency; with `--strict` also unapproved high-priority static findings), `2` invalid CLI, ref, config or approvals, or a fatal runner error, `3` inconclusive or unfinished (budget, `--max-tests`, refused containment).
+
+`--json` prints one document following [`schema/compare-summary.schema.json`](schema/compare-summary.schema.json) (also exported as `stillgreen/compare-schema.json`; examples in [`examples/compare/`](examples/compare/)). Each run writes `summary.json`, the variant manifests and an offline `report.html` with A/B/C (and original vs. mock-removed) recordings in synchronized playback; `pw-audit report --compare` prints its path. The repository's status, index and files are left exactly as they were (tested on every run in the integration suite).
+
+**Demo** (offline, about a minute): `scripts/compare-demo.sh` builds a throwaway repository, shows a pull request whose suite is green, then compare finds the deleted price check, two hidden regressions and the payment mock the test depends on (exit 1), then verifies a real fix (exit 0). Transcript: [docs/demo/compare-transcript.txt](docs/demo/compare-transcript.txt).
 
 ---
 
@@ -216,7 +289,9 @@ Then start a **fresh** session (in a shell without `ANTHROPIC_API_KEY` / `OPENAI
 - **Claude Code** with a Claude Pro/Max subscription: [docs/guides/claude-code.md](docs/guides/claude-code.md). Covers checking `/status` and `claude auth status --text`, declining API-key auth, and permission prompts.
 - **OpenAI Codex CLI** with Sign in with ChatGPT: [docs/guides/codex.md](docs/guides/codex.md). Covers `codex login status`, and approving the one command if the sandbox blocks Chromium or localhost.
 
-The instruction block, [`integrations/agent-instructions.md`](integrations/agent-instructions.md), is identical for both agents. `init` never touches global config, and running it again changes nothing. It handles `CLAUDE.md` files that import `@AGENTS.md`, so the text is never loaded twice. The instructions are advisory; **enforce the exit code in CI**. Agent usage counts toward your plan's limits. If you hit a limit, run the command yourself and open `report.html`.
+For a branch or pull request, ask instead: *"Compare tests/ against origin/main with the local auditor. Explain each finding and the A/B/C runs behind it. Do not edit the application, the tests or the approvals file."* The instructions keep the agent to describing what changed and what each run showed; it does not rewrite tests, add approvals, or present refused or inconclusive work as clean.
+
+The instruction block, [`integrations/agent-instructions.md`](integrations/agent-instructions.md), is identical for both agents. `init` never touches global config, and running it again changes nothing; after an upgrade it replaces an unedited older block (a hand-edited one is left alone and reported). It handles `CLAUDE.md` files that import `@AGENTS.md`, so the text is never loaded twice. The instructions are advisory; **enforce the exit code in CI**. Agent usage counts toward your plan's limits. If you hit a limit, run the command yourself and open `report.html`.
 
 ## CI
 
@@ -226,6 +301,8 @@ The instruction block, [`integrations/agent-instructions.md`](integrations/agent
 - no agents or model keys;
 - no automatic artifact upload;
 - the job fails on any nonzero exit code.
+
+[`examples/ci/pw-audit-compare.yml`](examples/ci/pw-audit-compare.yml) runs `compare` on pull requests: full Git history, the auditor built from the trusted base branch (not from the pull request), approvals trusted from the base, no secrets, nothing uploaded, and the job fails on any nonzero exit code.
 
 Run untrusted pull requests only on disposable, isolated runners ([docs/security.md](docs/security.md)).
 
@@ -258,7 +335,7 @@ An approved dependency is still reported, but it no longer causes exit 1. Approv
 | `evaluate`/`$eval`/`evaluateHandle` on locators, handles or frames that write | **Unsupported**: only standalone `page.evaluate` statements are replayed in this version |
 | `page.evaluate` in `beforeEach`/`beforeAll` hooks | **Unsupported**: hook patches are not replayed in this version |
 | Helper functions that receive `page` (directly or as `{ page }`) | Resolved statically through relative imports. A helper that patches is **unsupported**, and one that cannot be analyzed goes to **review** |
-| `page.route` / `context.route` / `routeFromHAR` network mocks | **Review**: an intentional test double; never replayed, never an accusation |
+| `page.route` / `context.route` / `routeFromHAR` network mocks | `audit`: **review**, an intentional test double, never replayed. `compare --replay-mocks`: supported forms are replayed under containment; HAR, shared, dynamic, layered and response-transforming routes stay review items, each with the reason |
 | `addInitScript` with a function that writes to the page | **Unsupported**: init scripts are not replayed in this version |
 | `addInitScript({ path })`, `addScriptTag`/`addStyleTag`, `exposeFunction`/`exposeBinding` | **Review**: not replayed in this version |
 | `dispatchEvent`, `{ force: true }` actions | **Review**: they skip actionability checks |
@@ -274,7 +351,8 @@ Other limitations:
 - It catches accidental and convenient patches, not adversarial ones. Tests are never told whether they are a baseline or a replay. Still, a test written to detect the audit, for example by reading its own source, can evade it.
 - Your Playwright config should take the app's port from `PW_AUDIT_PORT`. If it uses a fixed port that is busy, trials cannot start their own server, and the audit reports **inconclusive** rather than testing against whatever is already running.
 - A "confirmed dependency" is evidence, not a verdict on intent: it proves neither deliberate cheating nor a product bug.
-- The disposable copy is **not a security sandbox**. Audit only projects you trust.
+- The disposable copy is **not a security sandbox**. Audit only projects you trust. (`compare --replay-mocks` adds network containment for its mock runs only; it does not make untrusted code safe to run.)
+- `compare` verifies at most `--max-tests` tests and replays at most `--max-candidates` mocks, one Playwright project per run; tests generated in loops cannot be addressed by location and are inconclusive. Mock containment is verified on macOS; the Linux `unshare` path is implemented but has not run on a hosted runner yet. A redirect of an *unmocked* request to another loopback port is not intercepted by Playwright routing; outbound (non-loopback) traffic is blocked by the OS either way.
 
 ## Security and privacy
 
@@ -300,7 +378,9 @@ import { runAudit, scanFile, validateSummary } from 'stillgreen';
 npm ci && npx playwright install chromium
 npm run typecheck
 npm run test:unit            # AST discovery, rewrite, classification, safety, report escaping
-npm run test:integration     # real Chromium: demo, CLI contract, failure gates (flaky, crash, timeout, SIGINT, leaks, privacy)
+npm run test:integration     # real Chromium: demo, CLI contract, failure gates (flaky, crash, timeout, SIGINT, leaks, privacy),
+                             # compare acceptance rows (A/B/C, mock replay under containment, approvals, repo unchanged)
+scripts/compare-demo.sh      # the offline compare demo
 npm run test:python          # builds the bundle and tests the PyPI launcher
 npm pack                     # npm tarball
 npm run build:python         # wheel + sdist in python/dist (uv)

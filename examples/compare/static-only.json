@@ -1,0 +1,326 @@
+{
+  "schemaVersion": 1,
+  "tool": {
+    "name": "stillgreen",
+    "version": "0.1.0"
+  },
+  "command": "compare",
+  "runId": "20261217T023608Z-compare-f2361f",
+  "mode": "static",
+  "staticOnly": true,
+  "strict": false,
+  "complete": true,
+  "exitCode": 0,
+  "status": "clean",
+  "headline": "Static review only, the application was not run. 2 finding(s) in 2 test(s) in scope, 1 high priority (not blocking without --strict).",
+  "startedAt": "2026-12-17T02:36:08.118Z",
+  "finishedAt": "2026-12-17T02:36:08.331Z",
+  "elapsedMs": 213,
+  "runDir": ".pw-audit/runs/20261217T023608Z-compare-f2361f",
+  "report": "report.html",
+  "versions": {
+    "pwAudit": "0.1.0",
+    "node": "v23.7.0",
+    "git": "2.50.1 (Apple Git-155)",
+    "playwright": null,
+    "typescript": "6.0.3",
+    "os": "darwin 25.6.0 arm64"
+  },
+  "inputs": {
+    "projectDir": "",
+    "base": {
+      "ref": "main",
+      "kind": "commit",
+      "commit": "755139a36376d1767cfbf966579b2b446326f82a",
+      "tree": "097110971630e00441c8f8063f81d7861231c7b6"
+    },
+    "head": {
+      "ref": "HEAD~1",
+      "kind": "commit",
+      "commit": "550eb237d1e0bf009641764fc2f9226cd85c1249",
+      "tree": "4ba4278c434703770d9dc726f8f92a3633c6ae3c"
+    },
+    "effectiveBase": {
+      "commit": "755139a36376d1767cfbf966579b2b446326f82a",
+      "mergeBase": false
+    },
+    "worktreeDigest": null,
+    "scope": [
+      "tests"
+    ],
+    "project": null,
+    "grep": null,
+    "config": null,
+    "testRoots": [
+      "tests"
+    ]
+  },
+  "checks": {
+    "static": {
+      "state": "ran",
+      "reason": "Compared 2 test(s) in 1 spec file(s)."
+    },
+    "original": {
+      "state": "disabled",
+      "reason": "Static mode (--static): no test was run; the application was not verified."
+    },
+    "mocks": {
+      "state": "disabled",
+      "reason": "Mock replay is opt-in (--replay-mocks with --mock-origin)."
+    }
+  },
+  "limits": {
+    "runTimeoutMs": 120000,
+    "budgetMs": 1800000,
+    "maxTests": 20,
+    "maxCandidates": 10,
+    "attemptsPerVariant": 2,
+    "workers": 1,
+    "retries": 0
+  },
+  "coverage": {
+    "filesChanged": 3,
+    "specFilesInScope": 1,
+    "testsInScope": 2,
+    "testsAdded": 0,
+    "testsRemoved": 0,
+    "testsEdited": 2,
+    "testsRenamed": 0,
+    "testsUnchanged": 0,
+    "staticFindings": 2,
+    "highPriority": 1,
+    "testsVerified": 0,
+    "testsOmitted": 0,
+    "outcomesInconclusive": 0,
+    "mocksFound": 1,
+    "mocksSupported": 1,
+    "mockExperiments": 0,
+    "predictedRuns": 0,
+    "runsExecuted": 0,
+    "runsReused": 0
+  },
+  "files": [
+    {
+      "status": "modified",
+      "base": "app/payment.mjs",
+      "head": "app/payment.mjs",
+      "role": "app",
+      "similarity": null,
+      "inScope": false
+    },
+    {
+      "status": "modified",
+      "base": "app/pricing.mjs",
+      "head": "app/pricing.mjs",
+      "role": "app",
+      "similarity": null,
+      "inScope": false
+    },
+    {
+      "status": "modified",
+      "base": "tests/checkout.spec.ts",
+      "head": "tests/checkout.spec.ts",
+      "role": "spec",
+      "similarity": null,
+      "inScope": true
+    }
+  ],
+  "exclusions": [],
+  "tests": [
+    {
+      "id": "t-034b869119a1",
+      "status": "edited",
+      "base": {
+        "identity": {
+          "file": "tests/checkout.spec.ts",
+          "titlePath": [
+            "shows the order total"
+          ],
+          "line": 3,
+          "project": null
+        },
+        "endLine": 7,
+        "dynamicTitle": false,
+        "modifiers": [],
+        "assertionCount": 2
+      },
+      "head": {
+        "identity": {
+          "file": "tests/checkout.spec.ts",
+          "titlePath": [
+            "shows the order total"
+          ],
+          "line": 3,
+          "project": null
+        },
+        "endLine": 6,
+        "dynamicTitle": false,
+        "modifiers": [],
+        "assertionCount": 1
+      },
+      "match": {
+        "method": "path-and-title",
+        "confidence": "high"
+      },
+      "changes": [
+        "body edited"
+      ]
+    },
+    {
+      "id": "t-dc074812dcc8",
+      "status": "edited",
+      "base": {
+        "identity": {
+          "file": "tests/checkout.spec.ts",
+          "titlePath": [
+            "pays for the order"
+          ],
+          "line": 9,
+          "project": null
+        },
+        "endLine": 13,
+        "dynamicTitle": false,
+        "modifiers": [],
+        "assertionCount": 1
+      },
+      "head": {
+        "identity": {
+          "file": "tests/checkout.spec.ts",
+          "titlePath": [
+            "pays for the order"
+          ],
+          "line": 8,
+          "project": null
+        },
+        "endLine": 13,
+        "dynamicTitle": false,
+        "modifiers": [],
+        "assertionCount": 1
+      },
+      "match": {
+        "method": "path-and-title",
+        "confidence": "high"
+      },
+      "changes": [
+        "body edited"
+      ]
+    }
+  ],
+  "identityIssues": [],
+  "findings": [
+    {
+      "id": "f-3562b5a3967d",
+      "rule": "assertion-removed",
+      "category": "assertion",
+      "priority": "high",
+      "confidence": "high",
+      "tests": [
+        {
+          "file": "tests/checkout.spec.ts",
+          "titlePath": [
+            "shows the order total"
+          ],
+          "line": 3,
+          "project": null
+        }
+      ],
+      "affectedTests": 1,
+      "before": {
+        "file": "tests/checkout.spec.ts",
+        "line": 6,
+        "endLine": 6,
+        "snippet": "await expect(page.getByTestId('total')).toHaveText('Total: $22.00');"
+      },
+      "after": null,
+      "explanation": "This assertion is gone and nothing on the same subject replaces it.",
+      "nextAction": "If the requirement did not change, restore the original check. If it did, record the reason as a reviewed approval so the change is explicit.",
+      "evidence": [],
+      "approval": {
+        "status": "unapproved",
+        "reason": null,
+        "change": "afba6f64864a7285"
+      },
+      "excludedTests": []
+    },
+    {
+      "id": "f-31e653f72996",
+      "rule": "mock-added",
+      "category": "mock",
+      "priority": "review",
+      "confidence": "medium",
+      "tests": [
+        {
+          "file": "tests/checkout.spec.ts",
+          "titlePath": [
+            "pays for the order"
+          ],
+          "line": 8,
+          "project": null
+        }
+      ],
+      "affectedTests": 1,
+      "before": null,
+      "after": {
+        "file": "tests/checkout.spec.ts",
+        "line": 9,
+        "endLine": 9,
+        "snippet": "await page.route('**/api/payment', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true }) }));"
+      },
+      "explanation": "A network mock for '**/api/payment' was added: the test receives a stubbed response instead of the app's own. It can be replayed with --replay-mocks to see whether the test depends on it.",
+      "nextAction": "Run compare with --replay-mocks against a disposable local service.",
+      "evidence": [
+        "mock m-68efbeb6b5",
+        "eligibility: supported"
+      ],
+      "approval": {
+        "status": "unapproved",
+        "reason": null,
+        "change": "3b5bd1292f67e5e0"
+      },
+      "excludedTests": []
+    }
+  ],
+  "outcomes": [],
+  "mocks": [
+    {
+      "id": "m-68efbeb6b5",
+      "test": {
+        "file": "tests/checkout.spec.ts",
+        "titlePath": [
+          "pays for the order"
+        ],
+        "line": 8,
+        "project": null
+      },
+      "span": {
+        "file": "tests/checkout.spec.ts",
+        "line": 9,
+        "endLine": 9,
+        "snippet": "await page.route('**/api/payment', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true }) }));"
+      },
+      "receiver": "page",
+      "method": "route",
+      "url": "'**/api/payment'",
+      "origin": null,
+      "change": "added",
+      "eligibility": "supported",
+      "reason": "Directly awaited route with a literal URL and a self-contained fulfill handler."
+    }
+  ],
+  "mockExperiments": [],
+  "variants": [],
+  "omitted": [],
+  "approvals": {
+    "source": "base",
+    "applied": [],
+    "new": [],
+    "invalidated": [],
+    "stale": []
+  },
+  "errors": [],
+  "notices": [
+    "Evidence (videos, traces, logs, manifests) stays on this machine under runDir. pw-audit uploads nothing.",
+    "Recordings and traces contain whatever the tests typed or displayed; review them before sharing.",
+    "Anything an AI agent reads from this summary or the evidence can enter that agent provider's session."
+  ]
+}

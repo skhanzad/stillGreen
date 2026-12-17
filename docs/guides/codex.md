@@ -78,6 +78,21 @@ codex exec "Read audit.json (a pw-audit summary). Tell me whether a passing test
 
 On Linux, the outcome depends on your sandbox and seccomp settings. pw-audit uses the same checks there, so a blocked server or browser still exits 2 and is never reported as clean. We have not run Codex on Linux.
 
+## Check a change before and after (`pw-audit compare`)
+
+Ask with the same wording as in Claude Code:
+
+> Compare tests/ against origin/main with the local auditor, the way a pull request would be compared. Explain each finding and the A/B/C runs behind it. Do not edit the application, the tests or the approvals file.
+
+The shared instructions tell Codex to describe what changed and what each run showed, never who changed it or why; to leave tests, snapshots and `pw-audit.approvals.json` alone (an approval is your decision); and to report refused, omitted or inconclusive work as unfinished.
+
+We have not run `compare` through Codex. Its A/B/C verification starts the same local server and browser as `audit`, so expect the same sandbox prompt. `--replay-mocks` also starts its own OS sandbox (`sandbox-exec` on macOS); if that cannot run inside the Codex sandbox, the experiment is refused with the reason (exit 3), never run uncontained. The fallback is the same as for `audit`: run it yourself and hand Codex the JSON.
+
+```sh
+npm run --silent audit:e2e -- compare tests/ --base origin/main --merge-base --project chromium --json > compare.json; echo "exit $?"
+codex exec "Read compare.json (a pw-audit compare summary). Explain each finding and the A/B/C runs behind it. Do not edit the application, the tests or the approvals file."
+```
+
 ## If a plan limit interrupts the session
 
 ```sh

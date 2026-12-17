@@ -13,14 +13,27 @@ interface LatestPointer {
   exitCode: number;
 }
 
-/** Print the latest local HTML report path. Opening a browser happens only with --open. */
-export function reportCommand(outputDirOption: string, open: boolean, json: boolean): number {
+/**
+ * Print the latest local HTML report path: the latest audit, or with --compare the latest
+ * compare. Opening a browser happens only with --open.
+ */
+export function reportCommand(outputDirOption: string, open: boolean, json: boolean, compare = false): number {
   const outputDir = resolve(process.cwd(), outputDirOption);
-  const pointerPath = join(outputDir, 'latest.json');
-  if (!existsSync(pointerPath)) throw new AuditError('no-report', `No audit found in ${outputDirOption}. Run "pw-audit audit <spec>" first.`);
-  const pointer = JSON.parse(readFileSync(pointerPath, 'utf8')) as LatestPointer;
-  if (!pointer.report) throw new AuditError('no-report', `The latest audit (${pointer.runId}) has no HTML report. Summary: ${pointer.summary}`);
-  const reportPath = safeReportPath(outputDir, pointer.report);
+  const kind = compare ? 'compare' : 'audit';
+  const pointerPath = join(outputDir, compare ? 'latest-compare.json' : 'latest.json');
+  if (!existsSync(pointerPath)) {
+    throw new AuditError('no-report', compare
+      ? `No compare run found in ${outputDirOption}. Run "pw-audit compare <path> --base <ref>" first.`
+      : `No audit found in ${outputDirOption}. Run "pw-audit audit <spec>" first.`);
+  }
+  let pointer: LatestPointer;
+  try {
+    pointer = JSON.parse(readFileSync(pointerPath, 'utf8')) as LatestPointer;
+  } catch {
+    throw new AuditError('invalid-pointer', `${pointerPath} is not valid JSON; re-run "pw-audit ${kind}".`);
+  }
+  if (!pointer.report) throw new AuditError('no-report', `The latest ${kind} (${pointer.runId}) has no HTML report. Summary: ${pointer.summary}`);
+  const reportPath = safeReportPath(outputDir, pointer.report, kind);
   if (!existsSync(reportPath)) throw new AuditError('no-report', `The latest report is missing: ${reportPath}`);
   const shown = toPosix(relative(process.cwd(), reportPath));
   if (json) {
@@ -41,8 +54,8 @@ export function reportCommand(outputDirOption: string, open: boolean, json: bool
  * accept a report path that stays inside <outputDir>/runs, is an .html file, and is not a symlink,
  * so `report --open` can never be pointed at an arbitrary program.
  */
-function safeReportPath(outputDir: string, pointer: unknown): string {
-  const invalid = () => new AuditError('invalid-pointer', `latest.json points to an unexpected report path; refusing to use it. Re-run "pw-audit audit".`);
+function safeReportPath(outputDir: string, pointer: unknown, kind: 'audit' | 'compare'): string {
+  const invalid = () => new AuditError('invalid-pointer', `The ${kind === 'compare' ? 'latest-compare.json' : 'latest.json'} pointer names an unexpected report path; refusing to use it. Re-run "pw-audit ${kind}".`);
   if (typeof pointer !== 'string' || isAbsolute(pointer) || !pointer.endsWith('.html')) throw invalid();
   const runsDir = join(outputDir, 'runs');
   const candidate = resolve(outputDir, pointer);

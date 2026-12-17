@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { AuditError } from '../errors.ts';
 import { claimWorkspace, onExitSync, sweepStaleWorkspaces } from '../runner/cleanup.ts';
 import { buildChildEnv } from '../runner/env.ts';
-import { fileFilter, freePort, runPlaywright, type PlaywrightInstall, type ReporterDoc } from '../runner/playwright.ts';
+import { fileFilter, freePort, runPlaywright, type PlaywrightInstall, type ReportedResult, type ReporterDoc } from '../runner/playwright.ts';
 import type { Attempt, Phase } from '../types.ts';
 import { cloneSnapshot, materialize, planCopy, removeTree, type CopyPlan } from '../workspace/copy.ts';
 import { interpretRun, type ExpectedTest } from './attempt.ts';
@@ -29,6 +29,15 @@ export interface TrialSettings {
   outputDir: string;
   signal: AbortSignal;
   progress: (message: string) => void;
+  /**
+   * Writes the pristine snapshot. Default: a copy of the working tree at projectRoot. Compare
+   * passes one that writes a variant (A, B or C) from Git blobs instead.
+   */
+  materializer?: (destination: string) => void;
+  /** Launcher every Playwright run executes under (network containment for mock replay). */
+  commandPrefix?: string[];
+  /** Extra Playwright `use` options for every run. */
+  useOverrides?: Record<string, string | boolean | number>;
 }
 
 /**
@@ -37,7 +46,7 @@ export interface TrialSettings {
  */
 export class TrialRunner {
   readonly settings: TrialSettings;
-  readonly plan: CopyPlan;
+  readonly plan: CopyPlan | null;
   runsExecuted = 0;
   budgetExhausted = false;
   private readonly tempRoot: string;
@@ -47,14 +56,15 @@ export class TrialRunner {
 
   constructor(settings: TrialSettings) {
     this.settings = settings;
-    this.plan = planCopy(settings.projectRoot, [settings.outputDir]);
+    this.plan = settings.materializer ? null : planCopy(settings.projectRoot, [settings.outputDir]);
     sweepStaleWorkspaces();
     this.tempRoot = realpathSync(mkdtempSync(join(tmpdir(), 'pw-audit-')));
     claimWorkspace(this.tempRoot);
     // Even a hard exit (second Ctrl-C) removes the temporary copies.
     this.forgetExitHook = onExitSync(() => removeTree(this.tempRoot));
     this.snapshot = join(this.tempRoot, 'snapshot');
-    materialize(this.plan, this.snapshot);
+    if (settings.materializer) settings.materializer(this.snapshot);
+    else materialize(this.plan!, this.snapshot);
   }
 
   snapshotPath(rel: string): string {
@@ -99,6 +109,8 @@ export class TrialRunner {
         env,
         timeoutMs,
         signal: this.settings.signal,
+        ...(this.settings.commandPrefix ? { prefix: this.settings.commandPrefix } : {}),
+        ...(this.settings.useOverrides ? { useOverrides: this.settings.useOverrides } : {}),
       });
       this.runsExecuted += 1;
       if (run.outcome.timedOut && this.remainingMs() < 2000) this.budgetExhausted = true;
@@ -109,12 +121,25 @@ export class TrialRunner {
   }
 
   /** `playwright test --list` for the selected files, project and title filter. */
-  async list(filters: string[], project: string | null, grep: string | null): Promise<{ doc: ReporterDoc | null; logFile: string; exitCode: number | null; timedOut: boolean }> {
+  async list(filters: string[], project: string | null, grep: string | null, label = 'list'): Promise<{ doc: ReporterDoc | null; logFile: string; exitCode: number | null; timedOut: boolean }> {
     const args = ['--list', ...filters.map((file) => fileFilter(file))];
     if (project) args.push('--project', project);
     if (grep) args.push('--grep', grep);
-    const { run, logFile } = await this.execute('list', args, null, 'list', 1);
+    const { run, logFile } = await this.execute(label, args, null, 'list', 1);
     return { doc: run.doc, logFile, exitCode: run.outcome.exitCode, timedOut: run.outcome.timedOut };
+  }
+
+  /**
+   * Run exactly one test (file:line + project) in a fresh copy under `dir` (relative to runDir),
+   * and return both the interpreted attempt and the raw reporter result (status, expected status, stdout).
+   */
+  async runOne(dir: string, expected: ExpectedTest, prepare: ((copyRoot: string) => void) | null, message: string, phase: Phase = 'baseline', noopCandidate: string | null = null): Promise<{ attempt: Attempt; result: ReportedResult | null }> {
+    this.settings.progress(message);
+    const { run, evidenceDir, logFile } = await this.execute(dir, [fileFilter(expected.file, expected.line), '--project', expected.project], prepare, phase, 1);
+    if (run.doc) adoptEvidence(run.doc, evidenceDir);
+    const attempt = interpretRun({ run, phase, attempt: 1, expected, runDir: this.settings.runDir, evidenceDir, logFile, noopCandidate });
+    const result = run.doc?.results.find((item) => item.file === expected.file && item.line === expected.line && item.project === expected.project) ?? null;
+    return { attempt, result };
   }
 
   /** Run exactly one test (file:line + project) in a fresh copy, optionally edited first. */

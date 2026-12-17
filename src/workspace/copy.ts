@@ -135,7 +135,7 @@ const NODE_MODULES_CACHES = new Set(['.cache', '.vite', '.vite-temp', '.vitest',
  * node_modules/.cache) into the user's repository; with per-entry links those land in the copy.
  * Packages stay shared, so a tool that writes inside a package directory still reaches the original.
  */
-function linkEntries(sources: string[], target: string): void {
+export function linkEntries(sources: string[], target: string): void {
   mkdirSync(target, { recursive: true });
   const linked = new Set<string>();
   for (const source of sources) {

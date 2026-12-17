@@ -30,6 +30,7 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 export const PACKAGE_ROOT: string = findPackageRoot(HERE);
 export const PACKAGE_JSON_PATH: string = join(PACKAGE_ROOT, 'package.json');
 export const SCHEMA_PATH: string = join(PACKAGE_ROOT, 'schema', 'audit-summary.schema.json');
+export const COMPARE_SCHEMA_PATH: string = join(PACKAGE_ROOT, 'schema', 'compare-summary.schema.json');
 export const INSTRUCTIONS_PATH: string = join(PACKAGE_ROOT, 'integrations', 'agent-instructions.md');
 
 /** The reporter is plain CommonJS so Playwright can load it from any install layout. */

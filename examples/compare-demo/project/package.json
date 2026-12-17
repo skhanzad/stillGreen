@@ -1,0 +1,10 @@
+{
+  "name": "compare-demo",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Example for pw-audit compare: a pull request that turns CI green by deleting a check and mocking a failing API.",
+  "devDependencies": {
+    "@playwright/test": "1.66.0"
+  }
+}

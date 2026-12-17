@@ -3,13 +3,13 @@ import { readFileSync } from 'node:fs';
 import { basename, resolve } from 'node:path';
 import type { Candidate, IgnoredItem, ReviewItem, ScanResult, SourceLocation, TestRef } from '../types.ts';
 import { analyzeBrowserFunction, primaryKind } from './browser-effects.ts';
+import { playwrightBindings } from './bindings.ts';
 import {
   EVALUATE_METHODS, findDeclaration, findPatchSignals, loadModule, parseErrors, parseSource,
   resolveRelativeModule, type PatchSignal,
 } from './modules.ts';
 import { bound, sha256, slug } from '../util/text.ts';
 
-const PLAYWRIGHT_MODULE = /^(@playwright\/(test|experimental-ct-[a-z0-9-]+)|playwright\/test)$/;
 const HOOKS = new Set(['beforeEach', 'afterEach', 'beforeAll', 'afterAll']);
 const TEST_MODIFIERS = new Set(['only', 'skip', 'fixme', 'fail']);
 const FORCE_ACTIONS = new Set(['click', 'dblclick', 'check', 'uncheck', 'setChecked', 'tap', 'fill', 'hover', 'selectOption', 'dragTo', 'clear', 'press', 'selectText']);
@@ -58,9 +58,6 @@ export function scanSource(file: string, source: string, origin?: { projectRoot:
   const sourceFile = parseSource(file, source);
   const result: ScanResult = { file, tests: [], candidates: [], reviewItems: [], ignored: [], parseErrors: parseErrors(sourceFile) };
   const base = idBase ?? slug(basename(file));
-  const testNames = new Set<string>();
-  const expectNames = new Set<string>();
-  const imports = new Map<string, { specifier: string; imported: string }>();
 
   const locate = (node: ts.Node): SourceLocation => {
     const start = sourceFile.getLineAndCharacterOfPosition(node.getStart(sourceFile));
@@ -83,77 +80,7 @@ export function scanSource(file: string, source: string, origin?: { projectRoot:
     signals.slice(0, 3).map((signal) => `${signal.file}:${signal.line} (${signal.signal})`).join('; ');
 
   // 1. Bindings: `test`/`expect` imported from Playwright, local fixture modules, and `.extend()` results.
-  for (const statement of sourceFile.statements) {
-    if (!ts.isImportDeclaration(statement) || !ts.isStringLiteral(statement.moduleSpecifier)) continue;
-    const specifier = statement.moduleSpecifier.text;
-    const clause = statement.importClause;
-    if (clause?.name) imports.set(clause.name.text, { specifier, imported: 'default' });
-    // `import test from '@playwright/test'`: the default export is `test`.
-    if (clause?.name && PLAYWRIGHT_MODULE.test(specifier)) testNames.add(clause.name.text);
-    const named = clause?.namedBindings;
-    if (named && ts.isNamespaceImport(named)) imports.set(named.name.text, { specifier, imported: '*' });
-    if (!named || !ts.isNamedImports(named)) continue;
-    for (const element of named.elements) {
-      const imported = (element.propertyName ?? element.name).text;
-      const local = element.name.text;
-      imports.set(local, { specifier, imported });
-      if (PLAYWRIGHT_MODULE.test(specifier)) {
-        if (imported === 'test') testNames.add(local);
-        if (imported === 'expect') expectNames.add(local);
-      } else if (imported === 'test') {
-        // A local or aliased fixture module (`./fixtures`, `@/fixtures`): still a Playwright test function.
-        testNames.add(local);
-        inspectFixtureModule(specifier, element);
-      } else if (imported === 'expect') {
-        expectNames.add(local);
-      }
-    }
-  }
-  // CommonJS: `const { test, expect } = require('@playwright/test')` (Playwright's JavaScript template).
-  for (const statement of sourceFile.statements) {
-    if (!ts.isVariableStatement(statement)) continue;
-    for (const declaration of statement.declarationList.declarations) {
-      const init = declaration.initializer;
-      if (!init || !ts.isCallExpression(init) || !ts.isIdentifier(init.expression) || init.expression.text !== 'require') continue;
-      const specifierNode = init.arguments[0];
-      if (!specifierNode || !ts.isStringLiteralLike(specifierNode)) continue;
-      const specifier = specifierNode.text;
-      if (!ts.isObjectBindingPattern(declaration.name)) continue;
-      for (const element of declaration.name.elements) {
-        if (!ts.isIdentifier(element.name)) continue;
-        const imported = element.propertyName && ts.isIdentifier(element.propertyName) ? element.propertyName.text : element.name.text;
-        imports.set(element.name.text, { specifier, imported });
-        if (imported === 'test') {
-          testNames.add(element.name.text);
-          if (!PLAYWRIGHT_MODULE.test(specifier)) inspectFixtureModule(specifier, element);
-        }
-        if (imported === 'expect') expectNames.add(element.name.text);
-      }
-    }
-  }
-  let changed = true;
-  while (changed) {
-    changed = false;
-    for (const statement of sourceFile.statements) {
-      if (!ts.isVariableStatement(statement)) continue;
-      for (const declaration of statement.declarationList.declarations) {
-        const init = declaration.initializer;
-        if (!ts.isIdentifier(declaration.name) || testNames.has(declaration.name.text) || !init) continue;
-        if (ts.isIdentifier(init) && testNames.has(init.text)) {
-          testNames.add(declaration.name.text); // `const it = test`
-          changed = true;
-          continue;
-        }
-        if (ts.isCallExpression(init) && ts.isPropertyAccessExpression(init.expression) &&
-          init.expression.name.text === 'extend' && ts.isIdentifier(init.expression.expression) &&
-          testNames.has(init.expression.expression.text)) {
-          testNames.add(declaration.name.text);
-          inspectFixtureNode(init, sourceFile, file, declaration);
-          changed = true;
-        }
-      }
-    }
-  }
+  const { testNames, expectNames, imports, fixtures } = playwrightBindings(sourceFile);
 
   function inspectFixtureNode(node: ts.Node, sf: ts.SourceFile, relFile: string, at: ts.Node) {
     const signals = findPatchSignals(node, sf, relFile);
@@ -173,6 +100,11 @@ export function scanSource(file: string, source: string, origin?: { projectRoot:
     }
     const loaded = loadModule(origin.projectRoot, target);
     inspectFixtureNode(loaded.sourceFile, loaded.sourceFile, loaded.relFile, at);
+  }
+
+  for (const fixture of fixtures) {
+    if (fixture.kind === 'module') inspectFixtureModule(fixture.specifier, fixture.node);
+    else inspectFixtureNode(fixture.call, sourceFile, file, fixture.declaration);
   }
 
   // 2. Walk describe/test/hook structure.
