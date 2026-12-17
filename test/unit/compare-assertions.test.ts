@@ -39,6 +39,20 @@ test('row: exact text → substring with the same literal → high relaxed', () 
 test('negative: substring → exact (stronger) → nothing', () => {
   assert.deepEqual(diff("await expect(page.getByTestId('total')).toContainText('$46.99');", TOTAL), []);
 });
+test('negative: a longer required substring or an exact value that contains the old substring is stronger → nothing', () => {
+  const status = (matcher: string, text: string) => `await expect(page.getByRole('status')).${matcher}(${JSON.stringify(text)});`;
+  assert.deepEqual(diff(status('toContainText', 'accepted'), status('toHaveText', 'Payment accepted')), []);
+  assert.deepEqual(diff(status('toContainText', 'accepted'), status('toContainText', 'Payment accepted')), []);
+});
+test('row: exact text → a shorter required substring, or a substring → part of it → high relaxed', () => {
+  const total = (matcher: string, text: string) => `await expect(page.getByTestId('total')).${matcher}(${JSON.stringify(text)});`;
+  const [exact] = diff(total('toHaveText', 'Total: $22.00'), total('toContainText', '$22'));
+  assert.equal(`${exact?.rule}/${exact?.priority}`, 'assertion-relaxed/high');
+  assert.match(exact?.explanation ?? '', /from exactly "Total: \$22\.00" to containing "\$22"/);
+  assert.deepEqual(summary(diff(total('toContainText', 'Total: $22.00'), total('toContainText', 'Total'))), ['assertion-relaxed/high']);
+  // An unrelated new substring is not provably weaker or stronger: review, not high.
+  assert.deepEqual(summary(diff(total('toContainText', '$22.00'), total('toContainText', '$23.00'))), ['expected-value-changed/review']);
+});
 test('row: exact count 3 → greater than 0 on the same numeric expression → high relaxed bound', () => {
   assert.deepEqual(summary(diff("expect(await page.getByRole('row').count()).toBe(3);", "expect(await page.getByRole('row').count()).toBeGreaterThan(0);")), ['bound-relaxed/high']);
   assert.deepEqual(summary(diff(ROWS, "await expect(page.getByRole('row')).not.toHaveCount(0);")), ['bound-relaxed/high']);

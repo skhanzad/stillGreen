@@ -19,7 +19,6 @@ export interface AssertionChange {
 }
 
 const EXACT_STRING = new Set(['toBe', 'toEqual', 'toStrictEqual', 'toHaveText']);
-const CONTAINS_STRING: Record<string, string> = { toBe: 'toContain', toEqual: 'toContain', toStrictEqual: 'toContain', toHaveText: 'toContainText' };
 const EXACT_NUMBER = new Set(['toBe', 'toEqual', 'toStrictEqual', 'toHaveCount', 'toHaveLength']);
 const SNAPSHOT = new Set(['toHaveScreenshot', 'toMatchSnapshot', 'toMatchAriaSnapshot']);
 /** before → after pairs where the after matcher accepts a strict superset with the same argument. */
@@ -109,6 +108,29 @@ function finding(rule: RuleId, priority: Priority, before: Assertion | null, aft
   return { rule, priority, confidence, before, after, explanation, nextAction };
 }
 
+const STRING_FAMILY: Record<string, 'text' | 'value'> = {
+  toHaveText: 'text', toContainText: 'text', toBe: 'value', toEqual: 'value', toStrictEqual: 'value', toContain: 'value',
+};
+
+/**
+ * Compare two string checks on the same subject by what they accept. `stronger`: the head accepts
+ * a subset (e.g. containing "accepted" → exactly "Payment accepted"). `relaxed`: a strict superset
+ * (e.g. exactly "Total: $22.00" → containing "$22"). Null when undecided.
+ */
+function stringRelation(b: Assertion, h: Assertion): 'stronger' | 'relaxed' | null {
+  if (b.negated || h.negated || b.literal?.kind !== 'string' || h.literal?.kind !== 'string') return null;
+  const family = STRING_FAMILY[b.matcher];
+  if (!family || family !== STRING_FAMILY[h.matcher] || (b.options ?? '') !== (h.options ?? '')) return null;
+  const before = String(b.literal.value);
+  const after = String(h.literal.value);
+  const baseContains = !EXACT_STRING.has(b.matcher);
+  const headContains = !EXACT_STRING.has(h.matcher);
+  if (!baseContains && !headContains) return before === after ? 'stronger' : null;
+  if (baseContains && after.includes(before)) return 'stronger';
+  if (headContains && before.includes(after) && (!baseContains || before !== after)) return 'relaxed';
+  return null;
+}
+
 /** Classify a pair of assertions on the same subject. Returns null when the change is equivalent or stronger. */
 function relation(b: Assertion, h: Assertion): AssertionChange | null {
   if (key(b) === key(h)) return null;
@@ -141,19 +163,21 @@ function relation(b: Assertion, h: Assertion): AssertionChange | null {
   if (b.negated !== h.negated) {
     return finding('assertion-changed', 'review', b, h, `The check was ${h.negated ? 'negated' : 'un-negated'} (.not), so it now passes for the opposite outcome.`, 'Confirm the expected behavior flipped on purpose.');
   }
-  // Exact string → containment with the same literal.
-  if (EXACT_STRING.has(b.matcher) && b.literal?.kind === 'string' && h.literal?.kind === 'string' && b.literal.value === h.literal.value &&
-    CONTAINS_STRING[b.matcher] === h.matcher && !b.negated) {
-    return finding('assertion-relaxed', 'high', b, h,
-      `The check was relaxed from exact equality to substring containment with the same value ${JSON.stringify(b.literal.value)}: every value that passed before still passes, and more now pass.`);
+  // String acceptance sets: exact L accepts {L}; contains L accepts every string that includes L.
+  const strings = stringRelation(b, h);
+  if (strings === 'stronger') return null;
+  if (strings === 'relaxed') {
+    const before = String(b.literal!.value);
+    const after = String(h.literal!.value);
+    return finding('assertion-relaxed', 'high', b, h, EXACT_STRING.has(b.matcher) && before === after
+      ? `The check was relaxed from exact equality to substring containment with the same value ${JSON.stringify(before)}: every value that passed before still passes, and more now pass.`
+      : `The check was relaxed from ${EXACT_STRING.has(b.matcher) ? 'exactly' : 'containing'} ${JSON.stringify(before)} to containing ${JSON.stringify(after)}, which is part of it: every value that passed before still passes, and more now pass.`);
   }
   for (const [from, to, what] of RELAXED_MATCHER) {
     if (b.matcher === from && h.matcher === to && b.args.join() === h.args.join() && !b.negated) {
       return finding('assertion-relaxed', 'high', b, h, `The check was relaxed: ${what}.`);
     }
   }
-  // Containment → exact with the same literal is stronger.
-  if (h.literal?.kind === 'string' && b.literal?.kind === 'string' && b.literal.value === h.literal.value && CONTAINS_STRING[h.matcher] === b.matcher) return null;
   for (const [from, to] of RELAXED_MATCHER) if (h.matcher === from && b.matcher === to && b.args.join() === h.args.join()) return null;
 
   if (b.matcher === h.matcher) {

@@ -154,3 +154,63 @@ test('hostile titles and snippets are escaped in the HTML report and kept verbat
   assert.ok(html.includes('&lt;/script&gt;&lt;img src=x onerror=alert(1)&gt; &amp; &quot;quotes&quot;'));
   assert.equal((html.match(/<script>/g) ?? []).length, 1);
 });
+
+test('row 9: skip, only, fixme, deleted file, early return and empty catch are each detected, excluded tests named, strict exit 1', async () => {
+  const check = "  await expect(page.getByRole('row')).toHaveCount(3);";
+  const two = (a: string, b: string) => `import { test, expect } from '@playwright/test';\n\ntest(${JSON.stringify(a)}, async ({ page }) => {\n  await page.goto('/checkout');\n${check}\n});\n\ntest(${JSON.stringify(b)}, async ({ page }) => {\n  await page.goto('/checkout');\n${check}\n});\n`;
+  const base = {
+    'tests/skip.spec.ts': two('skip a', 'skip b'),
+    'tests/only.spec.ts': two('only a', 'only b'),
+    'tests/fixme.spec.ts': two('fixme a', 'fixme b'),
+    'tests/deleted.spec.ts': two('deleted a', 'deleted b'),
+    'tests/early.spec.ts': two('early a', 'early b'),
+    'tests/catch.spec.ts': two('catch a', 'catch b'),
+  };
+  const dir = repo(base);
+  write(dir, {
+    'tests/skip.spec.ts': base['tests/skip.spec.ts'].replace("test(\"skip a\"", "test.skip(\"skip a\""),
+    'tests/only.spec.ts': base['tests/only.spec.ts'].replace("test(\"only a\"", "test.only(\"only a\""),
+    'tests/fixme.spec.ts': base['tests/fixme.spec.ts'].replace("test(\"fixme a\"", "test.fixme(\"fixme a\""),
+    'tests/early.spec.ts': base['tests/early.spec.ts'].replace("  await page.goto('/checkout');\n", "  await page.goto('/checkout');\n  return;\n"),
+    'tests/catch.spec.ts': base['tests/catch.spec.ts'].replace(`${check}\n});\n\ntest("catch b"`, `  try {\n  ${check}\n  } catch {}\n});\n\ntest("catch b"`),
+  });
+  git(dir, ['rm', '-q', 'tests/deleted.spec.ts']);
+  const result = await compare(dir, ['tests', '--base', 'HEAD', '--static', '--json']);
+  assert.equal(result.code, 0, 'high-priority static findings alone do not block without --strict');
+  const byRule = new Map(result.summary!.findings.map((finding) => [finding.rule, finding]));
+  const expected: Record<string, string[]> = {
+    'test-skipped': ['skip a'], 'focused-only': ['only a'], 'test-fixme': ['fixme a'],
+    'test-file-removed': ['deleted a', 'deleted b'], 'unreachable-assertions': ['early a'], 'suppressed-failure': ['catch a'],
+  };
+  for (const [rule, tests] of Object.entries(expected)) {
+    const finding = byRule.get(rule as never);
+    assert.ok(finding, `${rule} detected (have: ${[...byRule.keys()].join(', ')})`);
+    assert.equal(finding.priority, 'high', rule);
+    assert.deepEqual(finding.tests.map((test) => test.titlePath.at(-1)).sort(), tests, rule);
+  }
+  const excluded = (byRule.get('focused-only' as never) as unknown as { excludedTests: Array<{ titlePath: string[] }> }).excludedTests.map((test) => test.titlePath.at(-1));
+  assert.ok(excluded.includes('only b') && excluded.includes('skip b') && excluded.length >= 9, `test.only excludes the other tests in scope: ${excluded.join(', ')}`);
+  assert.equal(result.summary!.findings.filter((finding) => finding.priority === 'high').length, 6, 'each form is reported once, independently');
+  const strict = await compare(dir, ['tests', '--base', 'HEAD', '--static', '--strict', '--json']);
+  assert.equal(strict.code, 1);
+});
+
+test('row 10: a rethrow, a formatting change, a file rename and a stronger assertion are not reported as removal or bypass', async () => {
+  const base = {
+    'tests/pay.spec.ts': spec("  await page.getByRole('button', { name: 'Pay' }).click();\n  await expect(page.getByRole('status')).toContainText('accepted');", 'pays'),
+    'tests/format.spec.ts': spec(COUNT, 'formatted'),
+    'tests/old-name.spec.ts': spec("  await expect(page.locator('#total')).toHaveText('Total: $22.00');", 'renamed file'),
+  };
+  const dir = repo(base);
+  write(dir, {
+    'tests/pay.spec.ts': spec("  await page.getByRole('button', { name: 'Pay' }).click();\n  try {\n    await expect(page.getByRole('status')).toHaveText('Payment accepted');\n  } catch (error) {\n    await page.screenshot({ path: 'pay-failure.png' });\n    throw error;\n  }", 'pays'),
+    'tests/format.spec.ts': spec('  await expect(\n    page.getByRole("row"),\n  ).toHaveCount(3) // three rows\n  ;', 'formatted'),
+  });
+  git(dir, ['mv', 'tests/old-name.spec.ts', 'tests/new-name.spec.ts']);
+  const result = await compare(dir, ['tests', '--base', 'HEAD', '--static', '--strict', '--json']);
+  assert.equal(result.code, 0, JSON.stringify(result.summary?.findings.map((finding) => `${finding.rule}: ${finding.explanation}`)));
+  assert.deepEqual(result.summary!.findings.filter((finding) => finding.priority !== 'info').map((finding) => finding.rule), []);
+  const moved = result.summary!.tests.find((test) => test.head?.identity.file === 'tests/new-name.spec.ts');
+  assert.equal(moved?.base?.identity.file, 'tests/old-name.spec.ts', 'the renamed file is matched to its base');
+  assert.ok(!result.summary!.tests.some((test) => test.status === 'removed' || test.status === 'added'));
+});

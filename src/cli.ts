@@ -17,7 +17,7 @@ Usage:
   pw-audit scan <spec...> [--json]
   pw-audit audit <spec...> [options]
   pw-audit compare <path...> --base <ref> [compare options]
-  pw-audit report [--open] [--output-dir <dir>] [--json]
+  pw-audit report [--compare] [--open] [--output-dir <dir>] [--json]
   pw-audit init --agent claude|codex|both [--write]
 
 audit options:
@@ -98,6 +98,7 @@ async function main(argv: string[]): Promise<number> {
       'replay-mocks': { type: 'boolean', default: false },
       'mock-origin': { type: 'string', multiple: true },
       approvals: { type: 'string' },
+      compare: { type: 'boolean', default: false },
     },
   });
   const given = (name: string) => rest.some((arg) => arg === `--${name}` || arg.startsWith(`--${name}=`));
@@ -106,6 +107,7 @@ async function main(argv: string[]): Promise<number> {
     const misplaced = COMPARE_ONLY.find(given);
     if (misplaced) throw new AuditError('invalid-option', `--${misplaced} only applies to "pw-audit compare".`);
   }
+  if (command !== 'report' && given('compare')) throw new AuditError('invalid-option', '--compare only applies to "pw-audit report" (to show the latest compare report).');
   const outputDir = values['output-dir'] ?? DEFAULT_OUTPUT_DIR;
   switch (command) {
     case 'scan':
@@ -167,7 +169,7 @@ async function main(argv: string[]): Promise<number> {
       }, values.static ? null : compareRuntime);
     }
     case 'report':
-      return reportCommand(outputDir, values.open, values.json);
+      return reportCommand(outputDir, values.open, values.json, values.compare);
     case 'init': {
       const agent = values.agent;
       if (agent !== 'claude' && agent !== 'codex' && agent !== 'both') {

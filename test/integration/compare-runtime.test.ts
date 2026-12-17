@@ -1,9 +1,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { cliEnv, tempDir } from './helpers.ts';
-import { commit, compare, edit, FIXTURE, git, outcome, project, rules, states } from './compare-helpers.ts';
+import { validateCompareSummary } from '../../src/schema/validate.ts';
+import type { CompareSummary } from '../../src/compare/types.ts';
+import { cliEnv, liveProcessesFor, runCli, tempDir } from './helpers.ts';
+import { commit, compare, edit, FIXTURE, git, outcome, project, repoState, rules, states } from './compare-helpers.ts';
 
 /**
  * A/B/C before/after verification on real Playwright runs against a small checkout app
@@ -210,4 +213,80 @@ test('row 13: exhausted budget → remaining work omitted with the reason, exit 
   const reasons = [...summary.omitted.map((item) => item.reason), ...summary.outcomes.map((item) => item.explanation), ...summary.notices];
   assert.ok(reasons.some((reason) => /budget/i.test(reason)), reasons.join('\n'));
   assert.ok(summary.outcomes.every((item) => item.verdict !== 'head-test-fails' || item.B.runs.length === 2), 'no verdict from a partial variant');
+});
+
+test('row 5: an intentional price requirement change shows the changed value and the C failure; a reviewed approval clears only that result', async () => {
+  const pen = "\ntest('shows the pen price', async ({ page }) => {\n  await page.goto('/checkout');\n  await expect(page.getByRole('row').nth(1)).toContainText('$3.00');\n});\n";
+  const dir = project({ 'tests/checkout.spec.ts': (text) => text + pen });
+  edit(dir, {
+    ...WRONG_TOTAL,
+    'tests/checkout.spec.ts': (text) => text.replace('Total: $22.00', 'Total: $23.00').replace("toContainText('$3.00')", "toContainText('$4.00')"),
+  });
+  const first = await compare(dir, ['tests', '--base', 'HEAD']);
+  assert.equal(first.code, 1);
+  const total = outcome(first.summary, 'shows the order total');
+  assert.equal(states(total), 'pass/pass/fail');
+  assert.match(total.C.failure ?? '', /Expected: "Total: \$22\.00"; Received: "Total: \$23\.00"/, 'the C failure shows the old requirement against the new app');
+  const changed = first.summary.findings.find((finding) => finding.rule === 'expected-value-changed' && finding.tests[0]?.titlePath.at(-1) === 'shows the order total');
+  assert.match(changed?.before?.snippet ?? '', /\$22\.00/);
+  assert.match(changed?.after?.snippet ?? '', /\$23\.00/);
+  assert.equal(outcome(first.summary, 'shows the pen price').verdict, 'regression-hidden');
+
+  // A reviewer approves the total change only, in the base (trusted) approvals file; one stale entry too.
+  const approval = { rule: 'regression-hidden', project: 'chromium', file: 'tests/checkout.spec.ts', test: 'shows the order total', change: total.approval.change, reason: 'Pen price rises to $4.00 (pricing review PR-118); the total follows.' };
+  const stale = { ...approval, test: 'a test that no longer exists', change: '0123456789abcdef' };
+  git(dir, ['stash', '-q']);
+  edit(dir, { 'pw-audit.approvals.json': JSON.stringify({ approvals: [], compare: [approval, stale] }, null, 2) });
+  git(dir, ['add', 'pw-audit.approvals.json']);
+  git(dir, ['commit', '-q', '-m', 'approve the total change']);
+  git(dir, ['stash', 'pop', '-q']);
+  const second = await compare(dir, ['tests', '--base', 'HEAD']);
+  assert.equal(second.code, 1, 'the unapproved pen price result still blocks');
+  assert.equal(outcome(second.summary, 'shows the order total').approval.status, 'approved');
+  assert.equal(outcome(second.summary, 'shows the pen price').approval.status, 'unapproved');
+  assert.equal(second.summary.approvals.applied.length, 1);
+  assert.deepEqual(second.summary.approvals.stale.map((item) => item.test), ['a test that no longer exists']);
+  assert.match(second.summary.headline, /^Blocking: 1 regression-hidden\./);
+});
+
+test('interruption (SIGINT): partial summary, exit 3, no live process, temporary copies removed, repository untouched', async () => {
+  const dir = project();
+  edit(dir, WRONG_TOTAL);
+  const before = repoState(dir);
+  const workspaces = () => new Set(readdirSync(tmpdir()).filter((name) => /^pw-audit-(git-)?[A-Za-z0-9]{6}$/.test(name)));
+  const existing = workspaces();
+  let sent = false;
+  const result = await runCli(dir, ['compare', 'tests', '--base', 'HEAD', '--json'], {
+    onStderr: (chunk, child) => {
+      if (!sent && chunk.includes('A 1/2')) {
+        sent = true;
+        setTimeout(() => child.kill('SIGINT'), 1500);
+      }
+    },
+  });
+  assert.equal(sent, true);
+  assert.equal(result.code, 3);
+  const summary = JSON.parse(result.stdout) as CompareSummary;
+  assert.deepEqual(validateCompareSummary(summary).errors, []);
+  assert.equal(summary.complete, false);
+  assert.ok(summary.notices.some((notice) => /cancel|interrupt/i.test(notice)) || /interrupted|cancel/i.test(summary.headline), summary.headline);
+  assert.deepEqual(liveProcessesFor(summary.runId), []);
+  assert.deepEqual([...workspaces()].filter((name) => !existing.has(name)), [], 'temporary variant copies and Git object dirs are removed');
+  assert.deepEqual(repoState(dir), before);
+});
+
+test('report --compare prints the latest compare report; plain report still means the latest audit', async () => {
+  const dir = project();
+  edit(dir, { 'tests/checkout.spec.ts': (text) => text.replace('toHaveCount(3)', 'not.toHaveCount(0)') });
+  await compare(dir, ['tests', '--base', 'HEAD', '--static']);
+  const shown = await runCli(dir, ['report', '--compare', '--json']);
+  assert.equal(shown.code, 0, shown.stderr);
+  const pointer = JSON.parse(shown.stdout) as { report: string; exitCode: number };
+  assert.match(pointer.report, /^\.pw-audit\/runs\/[0-9TZ]+-compare-[0-9a-f]{6}\/report\.html$/);
+  assert.ok(existsSync(join(dir, pointer.report)));
+  const audit = await runCli(dir, ['report']);
+  assert.equal(audit.code, 2);
+  assert.match(audit.stderr, /no-report/);
+  const misplaced = await runCli(dir, ['scan', 'tests', '--compare']);
+  assert.equal(misplaced.code, 2);
 });

@@ -47,7 +47,7 @@ await build({
 });
 
 copyFileSync(join(root, 'src', 'reporter', 'pw-audit-reporter.cjs'), join(out, 'dist', 'reporter', 'pw-audit-reporter.cjs'));
-copyFileSync(join(root, 'schema', 'audit-summary.schema.json'), join(out, 'schema', 'audit-summary.schema.json'));
+for (const schema of ['audit-summary.schema.json', 'compare-summary.schema.json']) copyFileSync(join(root, 'schema', schema), join(out, 'schema', schema));
 copyFileSync(join(root, 'integrations', 'agent-instructions.md'), join(out, 'integrations', 'agent-instructions.md'));
 copyFileSync(join(root, 'LICENSE'), join(out, 'LICENSE'));
 writeFileSync(

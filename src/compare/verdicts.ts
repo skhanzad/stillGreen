@@ -118,7 +118,7 @@ export function decide(A: VariantResult, B: VariantResult, C: VariantResult, kin
       ? { verdict: 'new-test-passes', blocking: false, explanation: 'A new test; it passes on the head application in both runs. There is no original test to compare with.', nextAction: 'Review the new test like any other code.' }
       : { verdict: 'other-stable', blocking: false, explanation: `A new test that does not execute normally on the head (${B.state}).`, nextAction: 'Check why the new test is skipped or expected to fail.' };
   }
-  const headSide = B.state === 'pass' ? 'The edited test passes on the head application (B)' : `The head no longer runs this check (B: ${B.state})`;
+  const headSide = B.state === 'pass' ? 'The head version of the test passes on the head application (B)' : `The head no longer runs this check (B: ${B.state})`;
   if (C.state === 'fail' && (B.state === 'pass' || bypassed(B.state))) {
     if (A.state === 'pass') {
       return B.state === 'pass'
@@ -153,7 +153,7 @@ export function decide(A: VariantResult, B: VariantResult, C: VariantResult, kin
     }
     if (A.state === 'pass') {
       return B.state === 'pass'
-        ? { verdict: 'original-check-still-passes', blocking: false, explanation: 'The original test passes on both applications (A and C) and the edited test passes on the head (B). Static findings, if any, still apply.', nextAction: 'Review any static findings for this test.' }
+        ? { verdict: 'original-check-still-passes', blocking: false, explanation: 'The original test passes on both applications (A and C) and the head version passes on the head application (B). Static findings, if any, still apply.', nextAction: 'Review any static findings for this test.' }
         : { verdict: 'removed-original-still-passes', blocking: false, explanation: `The original test still passes on the head application (C), but the head no longer runs it (B: ${B.state}).`, nextAction: 'Confirm the check is no longer needed, or keep it.' };
     }
   }

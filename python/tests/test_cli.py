@@ -42,6 +42,7 @@ def test_bundle_is_present_with_assets() -> None:
     assert (root / "package.json").is_file()
     assert (root / "dist" / "reporter" / "pw-audit-reporter.cjs").is_file()
     assert (root / "schema" / "audit-summary.schema.json").is_file()
+    assert (root / "schema" / "compare-summary.schema.json").is_file()
     assert (root / "integrations" / "agent-instructions.md").is_file()
 
 
@@ -84,3 +85,35 @@ def test_old_node_is_rejected(tmp_path: Path) -> None:
 @pytest.mark.parametrize("argv", [["--help"]])
 def test_main_in_process_returns_code(argv: "list[str]") -> None:
     assert _cli.main(argv) == 0
+
+
+def _git(cwd: Path, *args: str) -> None:
+    env = {**os.environ, "GIT_AUTHOR_NAME": "fixture", "GIT_AUTHOR_EMAIL": "fixture@example.invalid",
+           "GIT_COMMITTER_NAME": "fixture", "GIT_COMMITTER_EMAIL": "fixture@example.invalid",
+           "GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_GLOBAL": os.devnull}
+    subprocess.run(["git", *args], cwd=cwd, env=env, check=True, capture_output=True)
+
+
+def test_compare_forwards_arguments_json_and_exit_codes(tmp_path: Path) -> None:
+    spec = tmp_path / "tests" / "total.spec.ts"
+    spec.parent.mkdir()
+    body = "import { test, expect } from '@playwright/test';\n\ntest('total', async ({ page }) => {\n  await expect(page.getByRole('row')).toHaveCount(3);\n});\n"
+    spec.write_text(body)
+    _git(tmp_path, "init", "-q", "-b", "main")
+    _git(tmp_path, "add", "-A")
+    _git(tmp_path, "commit", "-q", "-m", "base")
+    spec.write_text(body.replace("toHaveCount(3)", "not.toHaveCount(0)"))
+
+    def compare(*args: str) -> subprocess.CompletedProcess:
+        return subprocess.run([sys.executable, "-m", "stillgreen", "compare", "tests", *args],
+                              capture_output=True, text=True, cwd=tmp_path, timeout=120, check=False)
+
+    relaxed = compare("--base", "HEAD", "--static", "--json")
+    assert relaxed.returncode == 0, relaxed.stderr
+    payload = json.loads(relaxed.stdout)
+    assert payload["command"] == "compare" and payload["staticOnly"] is True
+    assert [f["rule"] for f in payload["findings"]] == ["bound-relaxed"]
+    assert compare("--base", "HEAD", "--static", "--strict", "--json").returncode == 1
+    missing = compare("--static")
+    assert missing.returncode == 2
+    assert "missing-base" in missing.stderr + missing.stdout
