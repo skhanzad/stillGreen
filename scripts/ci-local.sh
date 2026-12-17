@@ -18,6 +18,10 @@ offline=0
 clean_env=(env -i "PATH=$PATH" "HOME=$HOME" "TMPDIR=${TMPDIR:-/tmp}" "LANG=${LANG:-C.UTF-8}" "CI=1")
 [[ -n "${PLAYWRIGHT_BROWSERS_PATH:-}" ]] && clean_env+=("PLAYWRIGHT_BROWSERS_PATH=$PLAYWRIGHT_BROWSERS_PATH")
 
+profile=""
+cleanup() { rm -rf "$demo/.pw-audit-ci"; [[ -z "$profile" ]] || rm -f "$profile"; }
+trap cleanup EXIT
+
 runner=("${clean_env[@]}")
 if [[ $offline -eq 1 ]]; then
   if [[ "$(uname)" != "Darwin" ]] || ! command -v sandbox-exec >/dev/null; then
@@ -54,5 +58,4 @@ check tests/dropdown-fixed.spec.ts 0  # same patch, repaired app: no dependency 
 check tests/clean.spec.ts 0           # no candidates
 check tests/mock.spec.ts 0            # network mock: review item, never an accusation
 check tests 1                         # whole suite: precedence 2 > 1 > 3 > 0
-rm -rf "$demo/.pw-audit-ci"
 exit $status
